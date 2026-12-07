@@ -1,0 +1,20 @@
+# ==============================================================================
+# Dolmen Clothes CMS (FYP_CMS_V.2.0) — Offline Production & Computer Vision
+# ==============================================================================
+# Core Desktop & Reporting (lightweight, works out of the box)
+pillow>=10.0.0
+fpdf>=1.7.2
+
+# Computer Vision & Deep Learning (PyTorch + YOLOv8 + Fashion-CLIP + ONNX)
+# Install once, then run `python -m vision.setup_models` for 100% offline use.
+numpy>=1.24.0
+opencv-python>=4.8.0
+torch>=2.1.0
+torchvision>=0.16.0
+ultralytics>=8.1.0
+open-clip-torch>=2.24.0
+onnxruntime>=1.16.0
+
+# Optional: Vector Search Acceleration & Benchmark Plots
+# faiss-cpu>=1.7.4
+# matplotlib>=3.7.0

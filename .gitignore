@@ -3,13 +3,20 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# PyInstaller intermediate build files
+# PyInstaller intermediate & compiled build files
 build/
+dist/
 
 # Local runtime database & generated outputs
 *.db
+*.db-wal
+*.db-shm
 receipts/
 reports/
+item_images/
+models/
+backups/
+logs/
 dist/receipts/
 dist/reports/
 

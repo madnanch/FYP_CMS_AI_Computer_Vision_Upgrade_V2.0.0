@@ -359,6 +359,14 @@ class SalesPanel(tk.Frame):
         self.search = SearchBar(left, self.load_items, show_dropdowns=False)
         self.search.pack(fill="x", pady=(0, 6))
 
+        # Computer Vision Actions: Top-5 CBIR Visual Search & YOLOv8 Visual Checkout
+        cv_row = tk.Frame(left, bg=T["surface"])
+        cv_row.pack(fill="x", pady=(0, 6))
+        ModernButton(cv_row, text="🔍 Search by Image", bg=COLOR_PURPLE, command=self.visual_search_popup,
+                     pady=4, padx=8, font=FONT_SMALL_BOLD).pack(side="left", padx=(0, 6))
+        ModernButton(cv_row, text="📷 Visual Checkout", bg=T["sidebar"], command=self.visual_checkout_popup,
+                     pady=4, padx=8, font=FONT_SMALL_BOLD).pack(side="left")
+
         # One-click Category & Season Filter Chips
         chips_row = tk.Frame(left, bg=T["surface"])
         chips_row.pack(fill="x", pady=(0, 8))
@@ -602,6 +610,140 @@ class SalesPanel(tk.Frame):
         self.clear_cart()
         self.app.show_toast("Sale #{} completed — {} {}".format(receipt["receipt_id"][-6:], CURRENCY, fmt(receipt["grand_total"])))
 
+    # ------------------------------------------------- Computer Vision POS
+    def _add_item_by_id(self, item_id, qty=1):
+        item = self.app.db.get_item(item_id)
+        if not item or not item["active"]:
+            return self.app.show_toast("Item no longer active.", "warn")
+        in_cart = self.cart.get(item_id, {}).get("qty", 0)
+        if in_cart + qty > item["stock"]:
+            return self.app.show_toast("Only {} left in stock for '{}'.".format(item["stock"], item["name"]), "warn")
+        self.cart[item_id] = {
+            "name": item["name"], "qty": in_cart + qty,
+            "price": item["sale_price"], "stock": item["stock"],
+        }
+        self.refresh(select_id=item_id)
+        self.app.show_toast("Added '{}' to order.".format(item["name"]))
+
+    def visual_search_popup(self):
+        """Upgrade 2: Content-Based Image Retrieval (Top-5 Find Similar in POS)."""
+        from vision.camera import capture_or_upload_image
+
+        img = capture_or_upload_image(self, title="Visual Search — Capture or Upload Garment")
+        if img is None:
+            return
+        vision = self.app.get_vision()
+        res = vision.visual_search(img, top_k=CBIR_TOP_K, in_stock_only=True)
+        self._show_visual_matches_modal(
+            title="Top-{} Visually Similar Garments (CBIR)".format(CBIR_TOP_K),
+            subtitle="Backend: {}  |  Query latency: {} ms  |  Indexed in-stock items: {}".format(
+                res["backend"], res["latency_ms"], res["index_size"]
+            ),
+            matches=res["results"],
+            preview_img=img,
+        )
+
+    def visual_checkout_popup(self):
+        """Upgrade 3: Barcode-Free YOLOv8 Visual Checkout on the POS Counter."""
+        from vision.camera import capture_or_upload_image
+
+        vision = self.app.get_vision()
+        img = capture_or_upload_image(
+            self, title="Visual Checkout — Place Garment on Counter", live_detector=vision.detector
+        )
+        if img is None:
+            return
+        out = vision.visual_checkout(img, top_k=3)
+        # Flatten unique top matches across detected ROIs
+        seen, matches = set(), []
+        for roi in out["rois"]:
+            for m in roi["matches"]:
+                if m["item_id"] not in seen:
+                    seen.add(m["item_id"])
+                    matches.append(m)
+        self._show_visual_matches_modal(
+            title="Visual Checkout — Detected Garments",
+            subtitle="Detector: {} ({} ms, {} FPS)  |  CBIR: {}  |  {} object(s) detected".format(
+                out["backend"], out["latency_ms"], out["fps"], out["cbir_backend"], len(out["rois"])
+            ),
+            matches=matches[:CBIR_TOP_K],
+            preview_img=out.get("annotated_image") or img,
+        )
+
+    def _show_visual_matches_modal(self, title, subtitle, matches, preview_img=None):
+        from PIL import Image as PILImage, ImageTk
+
+        dlg = tk.Toplevel(self)
+        dlg.title(title)
+        dlg.configure(bg=T["surface"])
+        dlg.transient(self.winfo_toplevel())
+        dlg.grab_set()
+        dlg._thumbs = []
+
+        tk.Label(dlg, text=title, font=(FONT_FAMILY, 14, "bold"), bg=T["surface"], fg=T["text"]).pack(
+            anchor="w", padx=18, pady=(14, 2))
+        tk.Label(dlg, text=subtitle, font=FONT_SMALL, bg=T["surface"], fg=T["text_sec"]).pack(
+            anchor="w", padx=18, pady=(0, 10))
+
+        body = tk.Frame(dlg, bg=T["surface"])
+        body.pack(fill="both", expand=True, padx=18, pady=(0, 12))
+
+        if preview_img is not None:
+            left = tk.Frame(body, bg=T["surface_alt"], padx=8, pady=8,
+                            highlightthickness=1, highlightbackground=T["border"])
+            left.pack(side="left", fill="y", padx=(0, 12))
+            tk.Label(left, text="Query / Detection", font=FONT_SMALL_BOLD,
+                     bg=T["surface_alt"], fg=T["text_sec"]).pack(pady=(0, 6))
+            disp = preview_img.copy()
+            disp.thumbnail((220, 260), PILImage.BILINEAR)
+            tk_prev = ImageTk.PhotoImage(disp)
+            dlg._thumbs.append(tk_prev)
+            tk.Label(left, image=tk_prev, bg=T["surface_alt"]).pack()
+
+        right = tk.Frame(body, bg=T["surface"])
+        right.pack(side="left", fill="both", expand=True)
+
+        if not matches:
+            tk.Label(right, text="No indexed in-stock garment photos found yet.\n\n"
+                                 "Add photos to items in Inventory (Edit -> Photo & AI Auto-Tag)\n"
+                                 "to enable Top-5 visual matching.",
+                     font=FONT_NORMAL, bg=T["surface"], fg=T["text_sec"], justify="center").pack(expand=True, pady=40)
+        else:
+            for rank, m in enumerate(matches, 1):
+                row = tk.Frame(right, bg=T["surface_alt"], padx=10, pady=8,
+                               highlightthickness=1, highlightbackground=T["border"])
+                row.pack(fill="x", pady=(0, 6))
+
+                if m.get("image_path") and os.path.exists(m["image_path"]):
+                    try:
+                        th = PILImage.open(m["image_path"]).convert("RGB")
+                        th.thumbnail((48, 48), PILImage.BILINEAR)
+                        tk_th = ImageTk.PhotoImage(th)
+                        dlg._thumbs.append(tk_th)
+                        tk.Label(row, image=tk_th, bg=T["surface_alt"]).pack(side="left", padx=(0, 10))
+                    except Exception:
+                        pass
+
+                info = tk.Frame(row, bg=T["surface_alt"])
+                info.pack(side="left", fill="x", expand=True)
+                tk.Label(info, text="#{}  {}  ({:.1f}% match)".format(rank, m["name"], m["similarity"] * 100.0),
+                         font=FONT_BOLD, bg=T["surface_alt"], fg=T["text"]).pack(anchor="w")
+                meta = "{} • {} • {} {} • Stock: {}".format(
+                    m["category"], m["season"], CURRENCY, fmt(m["sale_price"]), m["stock"]
+                )
+                if m.get("color") or m.get("apparel_type"):
+                    meta += " • {} {}".format(m.get("color", ""), m.get("apparel_type", "")).strip()
+                tk.Label(info, text=meta, font=FONT_SMALL, bg=T["surface_alt"], fg=T["text_sec"]).pack(anchor="w")
+
+                ModernButton(
+                    row, text="➕ Add", bg=COLOR_SUCCESS, pady=4, padx=10, font=FONT_SMALL_BOLD,
+                    command=lambda iid=m["item_id"]: (self._add_item_by_id(iid, 1), dlg.destroy()),
+                ).pack(side="right")
+
+        ModernButton(dlg, text="Close", bg=T["sidebar"], command=dlg.destroy, pady=6).pack(
+            fill="x", padx=18, pady=(0, 14))
+        center_dialog(dlg, self.winfo_toplevel(), min_w=680, min_h=420)
+
 
 # ============================================================= 3. INVENTORY
 class InventoryPanel(tk.Frame):
@@ -665,6 +807,8 @@ class InventoryPanel(tk.Frame):
             self.app.show_toast("'{}' removed from active inventory.".format(item["name"]))
 
     def popup(self, item=None):
+        from PIL import Image as PILImage, ImageTk
+
         top = tk.Toplevel(self)
         top.title("Edit Item" if item else "Add Item")
         top.configure(bg=T["surface"])
@@ -672,25 +816,121 @@ class InventoryPanel(tk.Frame):
         top.grab_set()
 
         tk.Label(top, text="Edit Item #{}".format(item["id"]) if item else "Add New Item",
-                 font=(FONT_FAMILY, 15, "bold"), bg=T["surface"], fg=T["text"]).pack(pady=(16, 10))
+                 font=(FONT_FAMILY, 15, "bold"), bg=T["surface"], fg=T["text"]).pack(pady=(12, 8))
         body = tk.Frame(top, bg=T["surface"])
-        body.pack(fill="both", expand=True, padx=26)
+        body.pack(fill="both", expand=True, padx=24)
+
+        # --- Upgrade 1: Garment Photo & AI Auto-Tag Strip ---
+        cv_box = tk.Frame(body, bg=T["surface_alt"], padx=10, pady=8,
+                          highlightthickness=1, highlightbackground=T["border"])
+        cv_box.pack(fill="x", pady=(0, 10))
+        thumb_lbl = tk.Label(cv_box, text="No\nPhoto", width=8, height=3, bg=T["bg"],
+                             fg=T["text_sec"], font=(FONT_FAMILY, 8))
+        thumb_lbl.pack(side="left", padx=(0, 10))
+        cv_right = tk.Frame(cv_box, bg=T["surface_alt"])
+        cv_right.pack(side="left", fill="x", expand=True)
+        ai_status = tk.Label(cv_right, text="Capture/upload a garment photo to auto-fill attributes & enable POS visual search.",
+                             font=(FONT_FAMILY, 8), bg=T["surface_alt"], fg=T["text_sec"], anchor="w", wraplength=280, justify="left")
+        ai_status.pack(fill="x", pady=(0, 4))
+
+        photo_state = {
+            "pil": None,
+            "path": (item["image_path"] if item and "image_path" in item.keys() else "") or "",
+            "tk": None,
+        }
+
+        def show_thumb(pil_img):
+            th = pil_img.copy()
+            th.thumbnail((56, 56), PILImage.BILINEAR)
+            tk_img = ImageTk.PhotoImage(th)
+            photo_state["tk"] = tk_img
+            thumb_lbl.config(image=tk_img, text="", width=56, height=56)
+
+        if photo_state["path"] and os.path.exists(photo_state["path"]):
+            try:
+                show_thumb(PILImage.open(photo_state["path"]).convert("RGB"))
+            except Exception:
+                pass
 
         field_label(body, "Item Name")
         name = styled_entry(body); name.pack(fill="x", ipady=5, pady=(0, 8))
-        field_label(body, "Category (Target Group)")
-        cat = readonly_combo(body, CATEGORIES); cat.pack(fill="x", pady=(0, 8))
-        field_label(body, "Season")
-        sea = readonly_combo(body, SEASONS); sea.pack(fill="x", pady=(0, 8))
-        field_label(body, "Purchase Price ({})".format(CURRENCY))
-        pp = styled_entry(body); pp.pack(fill="x", ipady=5, pady=(0, 8))
-        field_label(body, "Sale Price ({})".format(CURRENCY))
-        sp = styled_entry(body); sp.pack(fill="x", ipady=5, pady=(0, 8))
+
+        row1 = tk.Frame(body, bg=T["surface"])
+        row1.pack(fill="x", pady=(0, 8))
+        row1.columnconfigure(0, weight=1); row1.columnconfigure(1, weight=1)
+        f_cat = tk.Frame(row1, bg=T["surface"]); f_cat.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        field_label(f_cat, "Category")
+        cat = readonly_combo(f_cat, CATEGORIES); cat.pack(fill="x")
+        f_sea = tk.Frame(row1, bg=T["surface"]); f_sea.grid(row=0, column=1, sticky="ew", padx=(6, 0))
+        field_label(f_sea, "Season")
+        sea = readonly_combo(f_sea, SEASONS); sea.pack(fill="x")
+
+        row2 = tk.Frame(body, bg=T["surface"])
+        row2.pack(fill="x", pady=(0, 8))
+        row2.columnconfigure(0, weight=1); row2.columnconfigure(1, weight=1)
+        f_col = tk.Frame(row2, bg=T["surface"]); f_col.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        field_label(f_col, "Color (AI / Manual)")
+        color_ent = styled_entry(f_col); color_ent.pack(fill="x", ipady=4)
+        f_typ = tk.Frame(row2, bg=T["surface"]); f_typ.grid(row=0, column=1, sticky="ew", padx=(6, 0))
+        field_label(f_typ, "Apparel Type (AI / Manual)")
+        atype = readonly_combo(f_typ, [""] + APPAREL_TYPES, default=""); atype.pack(fill="x")
+
+        row3 = tk.Frame(body, bg=T["surface"])
+        row3.pack(fill="x", pady=(0, 8))
+        row3.columnconfigure(0, weight=1); row3.columnconfigure(1, weight=1)
+        f_pp = tk.Frame(row3, bg=T["surface"]); f_pp.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        field_label(f_pp, "Purchase Price ({})".format(CURRENCY))
+        pp = styled_entry(f_pp); pp.pack(fill="x", ipady=5)
+        f_sp = tk.Frame(row3, bg=T["surface"]); f_sp.grid(row=0, column=1, sticky="ew", padx=(6, 0))
+        field_label(f_sp, "Sale Price ({})".format(CURRENCY))
+        sp = styled_entry(f_sp); sp.pack(fill="x", ipady=5)
+
         field_label(body, "🔒 Current Stock (changes via Sales / Stock Entry)" if item else "Opening Stock")
         st = styled_entry(body); st.pack(fill="x", ipady=5, pady=(0, 8))
 
+        def run_photo_autotag():
+            from vision.camera import capture_or_upload_image
+
+            img = capture_or_upload_image(top, title="Garment Photo — AI Auto-Tagging")
+            if img is None:
+                return
+            photo_state["pil"] = img
+            show_thumb(img)
+            ai_status.config(text="Running offline AI attribute recognition...", fg=COLOR_ACCENT)
+
+            def _on_pred(pred):
+                cat.set(pred["category"])
+                sea.set(pred["season"])
+                color_ent.delete(0, "end"); color_ent.insert(0, pred["color"])
+                atype.set(pred["apparel_type"])
+                if not name.get().strip():
+                    name.insert(0, "{} {} {}".format(pred["color"], pred["category"], pred["apparel_type"]))
+                ai_status.config(
+                    text="AI ({}, {} ms): {} {:.0f}% • {} {:.0f}% • {} {:.0f}% • {}".format(
+                        pred["backend"], pred["latency_ms"],
+                        pred["category"], pred["category_conf"] * 100,
+                        pred["season"], pred["season_conf"] * 100,
+                        pred["apparel_type"], pred["apparel_type_conf"] * 100,
+                        pred["color"],
+                    ),
+                    fg=COLOR_SUCCESS,
+                )
+
+            vision = self.app.get_vision()
+            vision.run_async(
+                top,
+                lambda: vision.auto_tag(img),
+                on_done=_on_pred,
+                on_error=lambda e: ai_status.config(text="AI tagging error: {}".format(e), fg=COLOR_DANGER),
+            )
+
+        ModernButton(cv_right, text="📷 Photo & AI Auto-Tag", bg=COLOR_PURPLE,
+                     command=run_photo_autotag, pady=4, padx=10, font=FONT_SMALL_BOLD).pack(anchor="w")
+
         if item:
             name.insert(0, item["name"]); cat.set(item["category"]); sea.set(item["season"])
+            color_ent.insert(0, (item["color"] if "color" in item.keys() else "") or "")
+            atype.set((item["apparel_type"] if "apparel_type" in item.keys() else "") or "")
             pp.insert(0, item["purchase_price"]); sp.insert(0, item["sale_price"])
             st.insert(0, item["stock"]); st.config(state="disabled")
         else:
@@ -702,18 +942,35 @@ class InventoryPanel(tk.Frame):
                 if float(sp.get() or 0) < float(pp.get() or 0):
                     if not messagebox.askyesno("Loss Warning", "Sale price is lower than purchase price.\nSave anyway?", parent=top):
                         return
+                saved_img_path = photo_state["path"]
+                if photo_state["pil"] is not None:
+                    saved_img_path = self.app.get_vision().save_item_image(
+                        photo_state["pil"], item_id=(item["id"] if item else None)
+                    )
                 if item:
-                    self.app.db.update_item(item["id"], name.get(), cat.get(), sea.get(), pp.get(), sp.get())
+                    self.app.db.update_item(
+                        item["id"], name.get(), cat.get(), sea.get(), pp.get(), sp.get(),
+                        color=color_ent.get(), apparel_type=atype.get(), image_path=saved_img_path,
+                    )
+                    target_id = item["id"]
                 else:
-                    self.app.db.add_item(name.get(), cat.get(), sea.get(), pp.get(), sp.get(), st.get() or 0, self.app.user)
+                    target_id = self.app.db.add_item(
+                        name.get(), cat.get(), sea.get(), pp.get(), sp.get(), st.get() or 0, self.app.user,
+                        color=color_ent.get(), apparel_type=atype.get(), image_path=saved_img_path,
+                    )
+                if saved_img_path and os.path.exists(saved_img_path):
+                    try:
+                        self.app.get_vision().index_item_photo(target_id, saved_img_path)
+                    except Exception:
+                        pass
             except ValueError as err:
                 return messagebox.showerror("Invalid Input", str(err), parent=top)
             self.load_data()
             top.destroy()
-            self.app.show_toast("Item updated." if item else "New item added to inventory.")
+            self.app.show_toast("Item updated." if item else "New item added & indexed for Visual Search.")
 
-        ModernButton(top, text="SAVE ITEM", command=save, pady=8).pack(fill="x", padx=26, pady=(12, 18))
-        center_dialog(top, self.winfo_toplevel(), min_w=420, min_h=460, on_submit=save)
+        ModernButton(top, text="SAVE ITEM", command=save, pady=8).pack(fill="x", padx=24, pady=(10, 16))
+        center_dialog(top, self.winfo_toplevel(), min_w=470, min_h=540, on_submit=save)
 
 
 # ======================================================== 4. STOCK ENTRY
@@ -763,7 +1020,8 @@ class PurchasePanel(tk.Frame):
         self.total_lbl = tk.Label(card, text="Total Cost: {} 0".format(CURRENCY), bg=T["surface"], fg=COLOR_SUCCESS, font=FONT_TITLE)
         self.total_lbl.pack(anchor="w", pady=(0, 14))
 
-        ModernButton(card, text="ADD TO STOCK", command=self.save, pady=8).pack(fill="x")
+        ModernButton(card, text="ADD TO STOCK", command=self.save, pady=8).pack(fill="x", pady=(0, 6))
+        ModernButton(card, text="🔍 Inspect Quality (CV)", bg=COLOR_PURPLE, command=self.inspect_quality_popup, pady=6).pack(fill="x")
 
         rec = create_card_frame(self, padding=14)
         rec.grid(row=0, column=1, sticky="nsew")
@@ -823,6 +1081,52 @@ class PurchasePanel(tk.Frame):
         self.show_item()
         self.load_recent()
         self.app.show_toast("Added {} x '{}' ({} {}).".format(qty_val, it["name"], CURRENCY, fmt(total)))
+
+    def inspect_quality_popup(self):
+        """Upgrade 3: Stock Entry fabric defect detection (tears/stains) via CV."""
+        from PIL import Image as PILImage, ImageTk
+        from vision.camera import capture_or_upload_image
+
+        it = self.current_item()
+        if not it:
+            return messagebox.showwarning("Select Item", "Select a clothing item first to run quality inspection.")
+        img = capture_or_upload_image(self, title="Fabric Quality Inspection — {}".format(it["name"]))
+        if img is None:
+            return
+
+        res = self.app.get_vision().inspect_stock_quality(img, item_id=it["id"], user=self.app.user, save_log=True)
+
+        dlg = tk.Toplevel(self)
+        dlg.title("Quality Inspection Result")
+        dlg.configure(bg=T["surface"])
+        dlg.transient(self.winfo_toplevel())
+        dlg.grab_set()
+
+        status_color = COLOR_DANGER if res["status"] == "FLAGGED" else COLOR_SUCCESS
+        tk.Label(dlg, text="QA Status: {}".format(res["status"]), font=(FONT_FAMILY, 16, "bold"),
+                 bg=T["surface"], fg=status_color).pack(pady=(14, 2))
+        tk.Label(dlg, text="Item: {}  |  Backend: {} ({} ms)  |  Defects: {}".format(
+            it["name"], res["backend"], res["latency_ms"], len(res["defects"])
+        ), font=FONT_SMALL, bg=T["surface"], fg=T["text_sec"]).pack(pady=(0, 10))
+
+        disp = res["annotated_image"].copy()
+        disp.thumbnail((420, 300), PILImage.BILINEAR)
+        tk_img = ImageTk.PhotoImage(disp)
+        dlg._img = tk_img
+        tk.Label(dlg, image=tk_img, bg=T["surface_alt"]).pack(padx=18, pady=(0, 10))
+
+        if res["defects"]:
+            summary = "\n".join("• {} ({:.0f}% conf) at {}".format(d["type"], d["conf"] * 100, d["bbox"])
+                                for d in res["defects"])
+        else:
+            summary = "No fabric stains, tears, or holes detected. Safe to add to stock."
+        tk.Label(dlg, text=summary, font=FONT_SMALL, bg=T["surface"], fg=T["text"], justify="left").pack(
+            padx=18, pady=(0, 12))
+        ModernButton(dlg, text="Close", bg=T["sidebar"], command=dlg.destroy, pady=6).pack(
+            fill="x", padx=18, pady=(0, 14))
+        center_dialog(dlg, self.winfo_toplevel(), min_w=480, min_h=460)
+        self.app.show_toast("QA logged: {} ({})".format(it["name"], res["status"]),
+                            "warn" if res["status"] == "FLAGGED" else "success")
 
 
 # ================================================================ 5. REPORTS
@@ -1129,7 +1433,15 @@ class SettingsPanel(tk.Frame):
             self.entries[key] = e
 
         ModernButton(card, text="SAVE CHANGES", command=self.save, pady=8).pack(fill="x", pady=(8, 6))
-        ModernButton(card, text="🔑 Change My Password", command=self.change_password, bg=T["sidebar"], pady=6).pack(fill="x")
+        ModernButton(card, text="🔑 Change My Password", command=self.change_password, bg=T["sidebar"], pady=6).pack(fill="x", pady=(0, 6))
+
+        maint = tk.Frame(card, bg=T["surface"])
+        maint.pack(fill="x")
+        maint.columnconfigure(0, weight=1); maint.columnconfigure(1, weight=1)
+        ModernButton(maint, text="💾 Backup Database", command=self.backup_db, bg=COLOR_SUCCESS, pady=6, font=FONT_SMALL_BOLD).grid(
+            row=0, column=0, sticky="ew", padx=(0, 4))
+        ModernButton(maint, text="🧠 Re-index CV Catalog", command=self.reindex_cv, bg=COLOR_PURPLE, pady=6, font=FONT_SMALL_BOLD).grid(
+            row=0, column=1, sticky="ew", padx=(4, 0))
 
     def save(self):
         try:
@@ -1157,6 +1469,21 @@ class SettingsPanel(tk.Frame):
         except ValueError as err:
             return messagebox.showerror("Error", str(err))
         self.app.show_toast("Password changed.")
+
+    def backup_db(self):
+        try:
+            path = self.app.db.create_backup()
+            self.app.db.log_audit(self.app.user, "BACKUP", "database", os.path.basename(path))
+            self.app.show_toast("Backup saved: {}".format(os.path.basename(path)))
+        except Exception as err:
+            messagebox.showerror("Backup Failed", str(err))
+
+    def reindex_cv(self):
+        try:
+            count = self.app.get_vision().cbir.reindex_all()
+            self.app.show_toast("Re-indexed {} garment photo(s) for Visual Search.".format(count))
+        except Exception as err:
+            messagebox.showerror("Re-index Failed", str(err))
 
 
 # ======================================================= 7. USER MANAGEMENT

@@ -9,9 +9,14 @@ methods.
 """
 import sqlite3
 import hashlib
+import json
+import os
 import secrets
 import datetime
-from config import DB_NAME, DEFAULT_SHOP_NAME, CATEGORIES, SEASONS, ROLES, LOW_STOCK_LIMIT
+from config import (
+    DB_NAME, DEFAULT_SHOP_NAME, CATEGORIES, SEASONS, ROLES,
+    LOW_STOCK_LIMIT, BACKUP_DIR, AUTO_BACKUP_KEEP,
+)
 
 TIMESTAMP_FMT = "%Y-%m-%d %H:%M:%S"
 
@@ -42,9 +47,10 @@ class DBManager:
 
     # ------------------------------------------------------------ connection
     def _conn(self):
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=5.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA busy_timeout = 5000")
         return conn
 
     @staticmethod
@@ -70,7 +76,10 @@ class DBManager:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT, category TEXT, season TEXT,
             purchase_price REAL, sale_price REAL, stock INTEGER,
-            active INTEGER DEFAULT 1)''')
+            active INTEGER DEFAULT 1,
+            color TEXT DEFAULT '',
+            apparel_type TEXT DEFAULT '',
+            image_path TEXT DEFAULT '')''')
 
         cur.execute('''CREATE TABLE IF NOT EXISTS sales (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -84,10 +93,60 @@ class DBManager:
             purchase_price REAL, date TEXT,
             total_cost REAL, added_by TEXT)''')
 
+        cur.execute('''CREATE TABLE IF NOT EXISTS item_embeddings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id INTEGER NOT NULL,
+            model_name TEXT NOT NULL,
+            dim INTEGER NOT NULL,
+            vector BLOB NOT NULL,
+            image_path TEXT DEFAULT '',
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE)''')
+
+        cur.execute('''CREATE TABLE IF NOT EXISTS quality_checks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_id INTEGER NOT NULL,
+            purchase_id INTEGER,
+            status TEXT NOT NULL,
+            defects_json TEXT DEFAULT '[]',
+            image_path TEXT DEFAULT '',
+            checked_by TEXT,
+            date TEXT NOT NULL,
+            FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE)''')
+
+        cur.execute('''CREATE TABLE IF NOT EXISTS audit_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT,
+            action TEXT NOT NULL,
+            entity TEXT NOT NULL,
+            details TEXT DEFAULT '',
+            timestamp TEXT NOT NULL)''')
+
+        # Enable WAL mode for safe concurrent reads (UI + CV worker thread)
+        try:
+            cur.execute("PRAGMA journal_mode = WAL")
+            cur.execute("PRAGMA synchronous = NORMAL")
+        except sqlite3.DatabaseError:
+            pass
+
         # ---- Safe migrations for databases created by older versions ----
-        if "active" not in self._columns(cur, "items"):
+        item_cols = self._columns(cur, "items")
+        if "active" not in item_cols:
             cur.execute("ALTER TABLE items ADD COLUMN active INTEGER DEFAULT 1")
             cur.execute("UPDATE items SET active = 1")
+        if "color" not in item_cols:
+            cur.execute("ALTER TABLE items ADD COLUMN color TEXT DEFAULT ''")
+        if "apparel_type" not in item_cols:
+            cur.execute("ALTER TABLE items ADD COLUMN apparel_type TEXT DEFAULT ''")
+        if "image_path" not in item_cols:
+            cur.execute("ALTER TABLE items ADD COLUMN image_path TEXT DEFAULT ''")
+
+        # Production query indexes
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(date)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_sales_receipt ON sales(receipt_id)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_purchases_date ON purchases(date)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_items_active_cat_sea ON items(active, category, season)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_embeddings_item_model ON item_embeddings(item_id, model_name)")
         sales_cols = self._columns(cur, "sales")
         if "cost_price" not in sales_cols:
             cur.execute("ALTER TABLE sales ADD COLUMN cost_price REAL")
@@ -202,7 +261,8 @@ class DBManager:
             raise ValueError("Prices must be greater than zero.")
         return name, pp, sp
 
-    def add_item(self, name, category, season, purchase_price, sale_price, opening_stock=0, user=None):
+    def add_item(self, name, category, season, purchase_price, sale_price, opening_stock=0, user=None,
+                 color="", apparel_type="", image_path=""):
         name, pp, sp = self._validate_item(name, category, season, purchase_price, sale_price)
         try:
             stock = int(opening_stock)
@@ -210,11 +270,15 @@ class DBManager:
             raise ValueError("Opening stock must be a whole number.")
         if stock < 0:
             raise ValueError("Opening stock cannot be negative.")
+        color = (color or "").strip()
+        apparel_type = (apparel_type or "").strip()
+        image_path = (image_path or "").strip()
         conn = self._conn()
         try:
             cur = conn.execute(
-                "INSERT INTO items (name, category, season, purchase_price, sale_price, stock, active) VALUES (?,?,?,?,?,0,1)",
-                (name, category, season, pp, sp))
+                "INSERT INTO items (name, category, season, purchase_price, sale_price, stock, active, "
+                "color, apparel_type, image_path) VALUES (?,?,?,?,?,0,1,?,?,?)",
+                (name, category, season, pp, sp, color, apparel_type, image_path))
             item_id = cur.lastrowid
             if stock > 0:
                 # Opening stock is recorded as a purchase so reports stay consistent
@@ -224,12 +288,19 @@ class DBManager:
         finally:
             conn.close()
 
-    def update_item(self, item_id, name, category, season, purchase_price, sale_price):
+    def update_item(self, item_id, name, category, season, purchase_price, sale_price,
+                    color=None, apparel_type=None, image_path=None):
         """Stock is intentionally NOT editable here: it only changes via sales/purchases."""
         name, pp, sp = self._validate_item(name, category, season, purchase_price, sale_price)
         conn = self._conn()
-        conn.execute("UPDATE items SET name=?, category=?, season=?, purchase_price=?, sale_price=? WHERE id=?",
-                     (name, category, season, pp, sp, item_id))
+        existing = conn.execute("SELECT color, apparel_type, image_path FROM items WHERE id=?", (item_id,)).fetchone()
+        c_val = (existing["color"] if existing else "") if color is None else (color or "").strip()
+        t_val = (existing["apparel_type"] if existing else "") if apparel_type is None else (apparel_type or "").strip()
+        i_val = (existing["image_path"] if existing else "") if image_path is None else (image_path or "").strip()
+        conn.execute(
+            "UPDATE items SET name=?, category=?, season=?, purchase_price=?, sale_price=?, "
+            "color=?, apparel_type=?, image_path=? WHERE id=?",
+            (name, category, season, pp, sp, c_val, t_val, i_val, item_id))
         conn.commit()
         conn.close()
 
@@ -249,8 +320,8 @@ class DBManager:
     def search_items(self, text="", field="Any", category="All", season="All",
                      in_stock_only=False, low_stock_only=False):
         """Search by Name, ID or any attribute, with Category / Season filters."""
-        sql = ("SELECT id, name, category, season, purchase_price, sale_price, stock "
-               "FROM items WHERE active=1")
+        sql = ("SELECT id, name, category, season, purchase_price, sale_price, stock, "
+               "color, apparel_type, image_path FROM items WHERE active=1")
         params = []
         text = (text or "").strip()
         if text:
@@ -264,8 +335,9 @@ class DBManager:
                 params.append("%{}%".format(text))
             else:  # Any attribute
                 like = "%{}%".format(text)
-                sql += " AND (name LIKE ? OR category LIKE ? OR season LIKE ? OR CAST(id AS TEXT)=?)"
-                params += [like, like, like, text]
+                sql += (" AND (name LIKE ? OR category LIKE ? OR season LIKE ? "
+                        "OR color LIKE ? OR apparel_type LIKE ? OR CAST(id AS TEXT)=?)")
+                params += [like, like, like, like, like, text]
         if category and category != "All":
             sql += " AND category=?"
             params.append(category)
@@ -501,3 +573,123 @@ class DBManager:
                      (name.strip(), address.strip(), phone.strip(), terms.strip()))
         conn.commit()
         conn.close()
+
+    # ============================================== CV EMBEDDINGS & QUALITY
+    def upsert_item_embedding(self, item_id, model_name, vector_bytes, dim, image_path=""):
+        """Stores or replaces an item's normalized visual embedding for CBIR."""
+        conn = self._conn()
+        try:
+            conn.execute("DELETE FROM item_embeddings WHERE item_id=? AND model_name=?",
+                         (item_id, model_name))
+            conn.execute(
+                "INSERT INTO item_embeddings (item_id, model_name, dim, vector, image_path, created_at) "
+                "VALUES (?,?,?,?,?,?)",
+                (item_id, model_name, int(dim), sqlite3.Binary(vector_bytes), image_path or "", now_str()))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def get_item_embeddings(self, model_name=None, in_stock_only=True):
+        """Returns stored embeddings joined with active item metadata."""
+        sql = """
+            SELECT e.id, e.item_id, e.model_name, e.dim, e.vector, e.image_path,
+                   i.name, i.category, i.season, i.color, i.apparel_type,
+                   i.sale_price, i.purchase_price, i.stock
+            FROM item_embeddings e
+            JOIN items i ON i.id = e.item_id
+            WHERE i.active = 1
+        """
+        params = []
+        if model_name:
+            sql += " AND e.model_name = ?"
+            params.append(model_name)
+        if in_stock_only:
+            sql += " AND i.stock > 0"
+        sql += " ORDER BY e.id DESC"
+        conn = self._conn()
+        rows = conn.execute(sql, params).fetchall()
+        conn.close()
+        return [dict(r) for r in rows]
+
+    def delete_item_embeddings(self, item_id):
+        conn = self._conn()
+        conn.execute("DELETE FROM item_embeddings WHERE item_id=?", (item_id,))
+        conn.commit()
+        conn.close()
+
+    def add_quality_check(self, item_id, status, defects=None, image_path="", purchase_id=None, checked_by=None):
+        """Logs a computer-vision fabric defect inspection result (PASS / FLAGGED)."""
+        status = (status or "PASS").upper()
+        if status not in ("PASS", "FLAGGED"):
+            raise ValueError("Quality status must be PASS or FLAGGED.")
+        conn = self._conn()
+        try:
+            cur = conn.execute(
+                "INSERT INTO quality_checks (item_id, purchase_id, status, defects_json, image_path, checked_by, date) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (item_id, purchase_id, status, json.dumps(defects or []), image_path or "", checked_by, now_str()))
+            conn.commit()
+            return cur.lastrowid
+        finally:
+            conn.close()
+
+    def recent_quality_checks(self, limit=20):
+        conn = self._conn()
+        rows = conn.execute("""
+            SELECT q.id, q.date, q.item_id, i.name, q.status, q.defects_json, q.image_path, q.checked_by
+            FROM quality_checks q LEFT JOIN items i ON i.id = q.item_id
+            ORDER BY q.id DESC LIMIT ?""", (limit,)).fetchall()
+        conn.close()
+        out = []
+        for r in rows:
+            d = dict(r)
+            try:
+                d["defects"] = json.loads(d.get("defects_json") or "[]")
+            except Exception:
+                d["defects"] = []
+            out.append(d)
+        return out
+
+    # ================================================== AUDIT LOG & BACKUPS
+    def log_audit(self, username, action, entity, details=""):
+        conn = self._conn()
+        try:
+            conn.execute(
+                "INSERT INTO audit_log (username, action, entity, details, timestamp) VALUES (?,?,?,?,?)",
+                (username or "system", action, entity, details or "", now_str()))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def recent_audit_logs(self, limit=50):
+        conn = self._conn()
+        rows = conn.execute(
+            "SELECT id, timestamp, username, action, entity, details FROM audit_log ORDER BY id DESC LIMIT ?",
+            (limit,)).fetchall()
+        conn.close()
+        return [dict(r) for r in rows]
+
+    def create_backup(self, backup_dir=BACKUP_DIR, keep=AUTO_BACKUP_KEEP):
+        """Creates an atomic online SQLite snapshot and prunes old backups."""
+        os.makedirs(backup_dir, exist_ok=True)
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        dest = os.path.join(backup_dir, "clothes_system_{}.db".format(stamp))
+        src = self._conn()
+        dst = sqlite3.connect(dest)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+            src.close()
+        # Prune oldest backups beyond `keep`
+        files = sorted(
+            [os.path.join(backup_dir, f) for f in os.listdir(backup_dir) if f.endswith(".db")],
+            key=os.path.getmtime,
+            reverse=True,
+        )
+        for old in files[max(1, int(keep)):]:
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+        return dest

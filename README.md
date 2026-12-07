@@ -41,12 +41,37 @@ Built with pure **Python**, **Tkinter**, and **SQLite** — featuring live **Lig
 
 ## 🌟 Overview
 
-**Dolmen Clothes Management System** is a complete desktop application engineered for clothing retailers to streamline daily operations without external database servers or heavy frameworks.
+**Dolmen Clothes Management System (v2.0 — Computer Vision Edition)** is a complete offline desktop application engineered for clothing retailers, combining a zero-bloat **Tkinter + SQLite** retail backbone with a modular **`vision/` Computer Vision package** (PyTorch, Ultralytics YOLOv8, OpenCV, Fashion-CLIP / ResNet50, ONNX Runtime & FAISS).
 
-- **Categorized Clothing Inventory** — Organize apparel by target group (**Men / Women / Kids**) and season (**Summer / Winter / All Season**).
-- **Strict Stock Integrity** — Stock levels change *only* through **Sales** and **Purchases** (never manual edits), preventing inventory drift and overselling.
-- **Automated Profit Engine** — Profit is computed automatically at sale time as `(sale_price − purchase_price) × quantity` using centralized item prices.
-- **Calendar-Powered Reporting** — Generate **Daily, Weekly (Mon–Sun), Monthly, Yearly, and Custom** reports via Python's `calendar` module, exportable to **TXT / PDF** and directly printable.
+<!-- Record a 60-second GIF of AI Auto-Tagging, Visual Search & YOLOv8 Checkout and save as benchmarks/demo.gif -->
+<!-- ![Dolmen Clothes CMS — Computer Vision Demo](./benchmarks/demo.gif) -->
+
+- **Categorized Clothing Inventory + AI Auto-Tagging** — Organize apparel by target group (**Men / Women / Kids**), season (**Summer / Winter / All Season**), **Color**, and **Apparel Type**, auto-filled from a garment photo via `vision/tagger.py`.
+- **Top-5 Visual Search (CBIR) in POS** — Click **Search by Image** beside the POS text bar to retrieve the Top-5 visually similar in-stock garments via cosine similarity (`vision/cbir.py` + SQLite `item_embeddings` / FAISS).
+- **Barcode-Free Visual Checkout & Fabric Defect QA** — Real-time **YOLOv8** counter detection for rapid POS billing and stock-intake stain/tear inspection (`vision/detector.py` + SQLite `quality_checks`).
+- **Strict Stock Integrity & Automated Profit Engine** — Stock levels change *only* through **Sales** and **Purchases**, with SQLite WAL mode, rotating logs, daily automatic backups, and calendar-powered TXT/PDF reports.
+
+---
+
+## 🧠 Computer Vision & AI Upgrades (`vision/`)
+
+| Upgrade | Module & Panel | Capabilities |
+| :--- | :--- | :--- |
+| **1. Automated Apparel Tagging** | `vision/tagger.py` → **Inventory** | Upload or webcam-capture a garment photo to auto-fill **Category**, **Season**, **Color**, and **Apparel Type** with confidence scores (Fashion-CLIP / OpenCLIP + perceptual LAB color extraction). |
+| **2. Visual Search (CBIR)** | `vision/cbir.py` → **POS** | **Search by Image** button next to the POS search bar. Extracts L2-normalized CLIP / ResNet50 embeddings stored in SQLite (`item_embeddings`) and retrieves the **Top-5 similar in-stock garments** via FAISS / cosine similarity. |
+| **3. Visual Checkout & Defect QA** | `vision/detector.py` → **POS & Stock Entry** | Real-time threaded **YOLOv8** (PyTorch / ONNX CPU) webcam detection with FPS & latency overlay for barcode-free counter billing, plus fabric stain/tear quality inspection logged to `quality_checks`. |
+| **4. Quantitative Benchmarks** | `benchmarks/run_benchmarks.py` | Reproducible offline evaluation suite exporting accuracy, Top-1/Top-5 CBIR recall, CPU FPS, and ms/image latency to [benchmarks/results/BENCHMARKS.md](./benchmarks/results/BENCHMARKS.md). |
+
+### 📊 Offline CPU Benchmarks Snapshot
+
+| Module | Active Fallback Backend | Key Accuracy Metric | Avg CPU Latency | Throughput |
+| :--- | :--- | :--- | :---: | :--- |
+| **Apparel Auto-Tagging** | `offline-heuristic` *(upgrades to `fashion-clip`)* | Color Acc: **100.0%** | `2.1 ms` | Real-time |
+| **Visual Search (CBIR)** | `spatial-descriptor` *(upgrades to `fashion-clip`/`resnet50`)* | Top-5 Recall: **100.0%** (MRR@5: `0.753`) | `11.6 ms` | Instant POS |
+| **Counter Detection** | `foreground-fallback` *(upgrades to `yolov8n-onnx`)* | 640×480 live frame localization | `7.1 ms` | **141.0 FPS** |
+| **Fabric Defect QA** | `anomaly-patch-fallback` *(upgrades to `defect-yolov8n`)* | Stain & Tear F1: **100.0%** | `15.8 ms` | Stock Intake QA |
+
+> Run `pip install -r requirements.txt && python -m vision.setup_models` once while online to cache **YOLOv8n (ONNX)**, **OpenCLIP**, and **ResNet50** locally in `models/`, then re-run `python benchmarks/run_benchmarks.py` to update the benchmark tables.
 
 ---
 

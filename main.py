@@ -13,10 +13,13 @@ if sys.platform.startswith("win"):
         pass
 
 from config import *
+from logger import get_logger, install_exception_hook
 from database import DBManager
 from components import AnimatedLabel, ModernButton, PasswordEntry, field_label, styled_entry, readonly_combo
 from panels import (DashboardPanel, InventoryPanel, SalesPanel, ReportsPanel,
                     SettingsPanel, PurchasePanel, UserManagementPanel)
+
+log = get_logger("main")
 
 # Which roles may open which page (enforced in nav())
 PAGE_ACCESS = {
@@ -67,9 +70,11 @@ class ClothesApp(tk.Tk):
         except tk.TclError:
             pass
 
-        for d in (RECEIPT_DIR, REPORT_DIR):
+        for d in (RECEIPT_DIR, REPORT_DIR, IMAGE_DIR, MODEL_DIR, BACKUP_DIR, LOG_DIR):
             if not os.path.exists(d):
-                os.makedirs(d)
+                os.makedirs(d, exist_ok=True)
+        self.vision = None
+        self._ensure_daily_backup()
 
         self.style = ttk.Style()
         self.style.theme_use('clam')
@@ -108,6 +113,24 @@ class ClothesApp(tk.Tk):
             self.show_login()
 
     # ------------------------------------------------------------- helpers
+    def get_vision(self):
+        """Lazy-loads the offline VisionPipeline so app startup stays instant."""
+        if self.vision is None:
+            from vision.pipeline import VisionPipeline
+            self.vision = VisionPipeline(self.db)
+        return self.vision
+
+    def _ensure_daily_backup(self):
+        try:
+            import datetime as _dt
+            today_prefix = "clothes_system_" + _dt.date.today().strftime("%Y%m%d")
+            existing = [f for f in os.listdir(BACKUP_DIR) if f.startswith(today_prefix) and f.endswith(".db")]
+            if not existing and os.path.exists(self.db.db_path):
+                path = self.db.create_backup()
+                log.info("Daily automatic database backup created: %s", path)
+        except Exception as err:
+            log.warning("Daily backup skipped: %s", err)
+
     def shop_name(self):
         return self.db.get_shop_info().get("name") or DEFAULT_SHOP_NAME
 
@@ -409,5 +432,7 @@ class ClothesApp(tk.Tk):
 
 
 if __name__ == "__main__":
+    install_exception_hook()
+    log.info("Starting Dolmen Clothes CMS")
     app = ClothesApp()
     app.mainloop()

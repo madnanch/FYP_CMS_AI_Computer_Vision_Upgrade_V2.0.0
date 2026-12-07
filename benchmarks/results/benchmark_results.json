@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-12-07 09:00:54",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python": "3.8.10",
+  "tagging": {
+    "backend": "offline-heuristic",
+    "samples": 12,
+    "color_accuracy": 1.0,
+    "avg_latency_ms": 2.14,
+    "p95_latency_ms": 1.63
+  },
+  "cbir": {
+    "backend": "spatial-descriptor",
+    "catalog_size": 12,
+    "queries": 36,
+    "top1_accuracy": 0.5833,
+    "top5_recall": 1.0,
+    "mrr_at_5": 0.7528,
+    "avg_latency_ms": 11.61,
+    "p95_latency_ms": 25.23
+  },
+  "detector_qa": {
+    "counter_backend": "foreground-fallback",
+    "counter_avg_latency_ms": 7.09,
+    "counter_p95_latency_ms": 8.83,
+    "counter_cpu_fps": 141.0,
+    "defect_backend": "anomaly-patch-fallback",
+    "defect_precision": 1.0,
+    "defect_recall": 1.0,
+    "defect_f1": 1.0,
+    "defect_avg_latency_ms": 15.75
+  }
+}

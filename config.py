@@ -11,6 +11,10 @@ else:
 DB_NAME = os.path.join(BASE_DIR, "clothes_system.db")
 RECEIPT_DIR = os.path.join(BASE_DIR, "receipts")
 REPORT_DIR = os.path.join(BASE_DIR, "reports")
+IMAGE_DIR = os.path.join(BASE_DIR, "item_images")
+MODEL_DIR = os.path.join(BASE_DIR, "models")
+BACKUP_DIR = os.path.join(BASE_DIR, "backups")
+LOG_DIR = os.path.join(BASE_DIR, "logs")
 DEFAULT_SHOP_NAME = "Dolmen Clothes"
 ASSET_DIR = getattr(sys, "_MEIPASS", BASE_DIR)
 DEFAULT_LOGO = os.path.join(ASSET_DIR, "logo_small.png")
@@ -18,9 +22,20 @@ DEFAULT_LOGO = os.path.join(ASSET_DIR, "logo_small.png")
 # --- BUSINESS CONSTANTS ---
 CATEGORIES = ["Men", "Women", "Kids"]
 SEASONS = ["Summer", "Winter", "All Season"]
+APPAREL_TYPES = [
+    "Shirt", "T-Shirt", "Kurta", "Jacket", "Jeans",
+    "Trousers", "Dress", "Sweater", "Hoodie", "Shalwar Kameez", "Other",
+]
 ROLES = ["admin", "staff"]
 LOW_STOCK_LIMIT = 5
 CURRENCY = "Rs."
+
+# --- COMPUTER VISION & PRODUCTION CONSTANTS ---
+CBIR_TOP_K = 5
+CBIR_MODEL_DEFAULT = "fashion-clip"   # "fashion-clip" | "resnet50" | "histogram-fallback"
+YOLO_CONF_THRESHOLD = 0.45
+DEFECT_CONF_THRESHOLD = 0.40
+AUTO_BACKUP_KEEP = 14
 
 # --- DUAL THEME PALETTE (LIGHT & DARK) ---
 THEMES = {
