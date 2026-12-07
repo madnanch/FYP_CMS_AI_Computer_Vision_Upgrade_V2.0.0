@@ -1,33 +1,87 @@
 {
-  "timestamp": "2026-12-07 14:48:12",
+  "timestamp": "2026-12-07 15:02:02",
   "platform": "Windows-10-10.0.19045-SP0",
   "python": "3.8.10",
   "tagging": {
     "backend": "fashion-clip",
     "samples": 12,
     "color_accuracy": 1.0,
-    "avg_latency_ms": 454.99,
-    "p95_latency_ms": 474.24
+    "avg_latency_ms": 417.12,
+    "p95_latency_ms": 453.3
   },
   "cbir": {
     "backend": "fashion-clip",
+    "dim": 512,
     "catalog_size": 12,
     "queries": 36,
     "top1_accuracy": 1.0,
     "top5_recall": 1.0,
     "mrr_at_5": 1.0,
-    "avg_latency_ms": 396.2,
-    "p95_latency_ms": 471.28
+    "avg_latency_ms": 519.59,
+    "p95_latency_ms": 741.01
   },
+  "cbir_ablation": [
+    {
+      "backend": "fashion-clip",
+      "dim": 512,
+      "catalog_size": 12,
+      "queries": 36,
+      "top1_accuracy": 1.0,
+      "top5_recall": 1.0,
+      "mrr_at_5": 1.0,
+      "avg_latency_ms": 519.59,
+      "p95_latency_ms": 741.01
+    },
+    {
+      "backend": "resnet50",
+      "dim": 2048,
+      "catalog_size": 12,
+      "queries": 36,
+      "top1_accuracy": 0.2778,
+      "top5_recall": 0.8056,
+      "mrr_at_5": 0.4639,
+      "avg_latency_ms": 285.49,
+      "p95_latency_ms": 381.39
+    },
+    {
+      "backend": "spatial-descriptor",
+      "dim": 144,
+      "catalog_size": 12,
+      "queries": 36,
+      "top1_accuracy": 0.5833,
+      "top5_recall": 1.0,
+      "mrr_at_5": 0.7528,
+      "avg_latency_ms": 6.84,
+      "p95_latency_ms": 7.79
+    }
+  ],
   "detector_qa": {
     "counter_backend": "yolov8n-onnx",
-    "counter_avg_latency_ms": 363.89,
-    "counter_p95_latency_ms": 362.17,
-    "counter_cpu_fps": 2.7,
+    "counter_avg_latency_ms": 401.08,
+    "counter_p95_latency_ms": 408.19,
+    "counter_cpu_fps": 2.49,
+    "detector_ablation": [
+      {
+        "backend": "yolov8n-pt",
+        "avg_latency_ms": 322.71,
+        "p95_latency_ms": 346.19,
+        "cpu_fps": 3.1
+      },
+      {
+        "backend": "yolov8n-onnx",
+        "avg_latency_ms": 307.17,
+        "p95_latency_ms": 323.67,
+        "cpu_fps": 3.26
+      }
+    ],
     "defect_backend": "anomaly-patch-fallback",
     "defect_precision": 1.0,
     "defect_recall": 1.0,
     "defect_f1": 1.0,
-    "defect_avg_latency_ms": 23.61
-  }
+    "defect_avg_latency_ms": 22.07
+  },
+  "charts": [
+    "cbir_ablation.png",
+    "detector_ablation.png"
+  ]
 }

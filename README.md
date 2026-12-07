@@ -62,16 +62,21 @@ Built with pure **Python**, **Tkinter**, and **SQLite** — featuring live **Lig
 | **3. Visual Checkout & Defect QA** | `vision/detector.py` → **POS & Stock Entry** | Real-time threaded **YOLOv8** (PyTorch / ONNX CPU) webcam detection with FPS & latency overlay for barcode-free counter billing, plus fabric stain/tear quality inspection logged to `quality_checks`. |
 | **4. Quantitative Benchmarks** | `benchmarks/run_benchmarks.py` | Reproducible offline evaluation suite exporting accuracy, Top-1/Top-5 CBIR recall, CPU FPS, and ms/image latency to [benchmarks/results/BENCHMARKS.md](./benchmarks/results/BENCHMARKS.md). |
 
-### 📊 Offline CPU Benchmarks Snapshot (`Intel Core i5-2430M CPU`)
+### 📊 Offline CPU Benchmarks & Ablation Study (`Intel Core i5-2430M CPU`)
 
 | Module | Active Backend | Key Accuracy Metric | Avg CPU Latency | Throughput |
 | :--- | :--- | :--- | :---: | :--- |
-| **Apparel Auto-Tagging** | `fashion-clip` (OpenCLIP ViT-B-32) | Color Acc: **100.0%** | `455.0 ms` | Offline CPU |
-| **Visual Search (CBIR)** | `fashion-clip` (512-d Cosine) | **Top-1: 100.0%** / **Top-5: 100.0%** / **MRR@5: 1.000** | `396.2 ms` | Instant POS |
-| **Counter Detection** | `yolov8n-onnx` (ONNX Runtime 1.19) | 640×480 live frame localization | `363.9 ms` | **2.7 FPS** |
-| **Fabric Defect QA** | `anomaly-patch-fallback` *(or `defect-yolov8n`)* | Stain & Tear **F1: 100.0%** | `23.6 ms` | Stock Intake QA |
+| **Apparel Auto-Tagging** | `fashion-clip` (OpenCLIP ViT-B-32) | Color Acc: **100.0%** | `417.1 ms` | Offline CPU |
+| **Visual Search (CBIR)** | `fashion-clip` (512-d Cosine) | **Top-1: 100.0%** / **Top-5: 100.0%** / **MRR@5: 1.000** | `519.6 ms` | Beats ResNet50 (27.8% Top-1) |
+| **Counter Detection** | `yolov8n-onnx` (ONNX Runtime 1.19) | 640×480 live frame localization | `307.2 ms` | **3.26 FPS** *(vs 3.10 FPS PyTorch)* |
+| **Fabric Defect QA** | `anomaly-patch-fallback` *(or `defect-yolov8n`)* | Stain & Tear **F1: 100.0%** | `22.1 ms` | Stock Intake QA |
 
-> Run `pip install -r requirements.txt && python -m vision.setup_models` once while online to cache **YOLOv8n (ONNX)**, **OpenCLIP**, and **ResNet50** locally in `models/`, then re-run `python benchmarks/run_benchmarks.py` to update the benchmark tables.
+<p align="center">
+  <img src="./benchmarks/results/cbir_ablation.png" alt="CBIR Ablation: OpenCLIP vs ResNet50 vs Spatial Descriptor" width="49%" />
+  <img src="./benchmarks/results/detector_ablation.png" alt="YOLOv8n Ablation: PyTorch vs ONNX CPU" width="49%" />
+</p>
+
+> Full tables & JSON metrics in [benchmarks/results/BENCHMARKS.md](./benchmarks/results/BENCHMARKS.md). Run `pip install -r requirements.txt && python -m vision.setup_models` once while online to cache **YOLOv8n (ONNX)**, **OpenCLIP**, and **ResNet50** locally in `models/`, then reproduce anytime with `python benchmarks/run_benchmarks.py`.
 
 ---
 
