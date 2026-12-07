@@ -437,7 +437,10 @@ class DBManager:
     def recent_purchases(self, limit=15):
         conn = self._conn()
         rows = conn.execute("""
-            SELECT p.date, i.name, p.quantity, p.purchase_price, p.total_cost, p.added_by
+            SELECT p.date, i.name, p.quantity, p.purchase_price, p.total_cost, p.added_by,
+                   COALESCE((SELECT q.status FROM quality_checks q
+                             WHERE q.item_id = p.item_id
+                             ORDER BY q.id DESC LIMIT 1), '-') AS qa_status
             FROM purchases p LEFT JOIN items i ON i.id = p.item_id
             ORDER BY p.id DESC LIMIT ?""", (limit,)).fetchall()
         conn.close()
@@ -693,3 +696,23 @@ class DBManager:
             except OSError:
                 pass
         return dest
+
+    def restore_backup(self, backup_path, username=None):
+        """Safely restores the active database from a validated SQLite backup file."""
+        if not backup_path or not os.path.exists(backup_path):
+            raise ValueError("Backup file not found.")
+        src = sqlite3.connect(backup_path)
+        try:
+            tables = {r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+            if not {"users", "items", "sales", "purchases"}.issubset(tables):
+                raise ValueError("Selected file is not a valid Dolmen Clothes CMS backup.")
+            dst = self._conn()
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+        finally:
+            src.close()
+        self.init_db()
+        self.log_audit(username, "RESTORE", "database", os.path.basename(backup_path))
+        return True

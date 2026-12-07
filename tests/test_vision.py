@@ -102,6 +102,14 @@ class TestVisionAndProductionDB(unittest.TestCase):
         bkp_path = self.db.create_backup(backup_dir=bkp_dir, keep=3)
         self.assertTrue(os.path.exists(bkp_path))
 
+        # Verify Purchase QA status join & database restore
+        recent = self.db.recent_purchases(5)
+        self.assertEqual(recent[0]["qa_status"], "PASS")
+        self.db.add_item("Temp Item After Backup", "Kids", "Summer", 200, 400, opening_stock=1)
+        self.assertEqual(len(self.db.search_items()), 2)
+        self.db.restore_backup(bkp_path, username="admin")
+        self.assertEqual(len(self.db.search_items()), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1026,9 +1026,9 @@ class PurchasePanel(tk.Frame):
         rec = create_card_frame(self, padding=14)
         rec.grid(row=0, column=1, sticky="nsew")
         header(rec, "Recent Purchases")
-        cols = ("Date", "Item", "Qty", "Unit Cost", "Total Cost", "By")
-        frame, self.tree = make_tree(rec, cols, [105, 130, 42, 66, 72, 55],
-                                     ["center", "w", "center", "e", "e", "center"], height=8)
+        cols = ("Date", "Item", "Qty", "Unit Cost", "Total Cost", "QA", "By")
+        frame, self.tree = make_tree(rec, cols, [98, 118, 38, 62, 68, 52, 50],
+                                     ["center", "w", "center", "e", "e", "center", "center"], height=8)
         frame.pack(fill="both", expand=True)
         self.empty_lbl = tk.Label(frame, text="", bg=T["surface"], fg=T["text_sec"], font=FONT_NORMAL)
 
@@ -1065,7 +1065,8 @@ class PurchasePanel(tk.Frame):
     def load_recent(self):
         rows = self.app.db.recent_purchases(30)
         fill_tree(self.tree, [(r["date"], r["name"] or "-", r["quantity"], fmt(r["purchase_price"]),
-                               fmt(r["total_cost"]), r["added_by"] or "-") for r in rows],
+                               fmt(r["total_cost"]), r["qa_status"] if "qa_status" in r.keys() else "-",
+                               r["added_by"] or "-") for r in rows],
                   empty_label=self.empty_lbl, empty_text="No purchases recorded yet.")
 
     def save(self):
@@ -1125,6 +1126,7 @@ class PurchasePanel(tk.Frame):
         ModernButton(dlg, text="Close", bg=T["sidebar"], command=dlg.destroy, pady=6).pack(
             fill="x", padx=18, pady=(0, 14))
         center_dialog(dlg, self.winfo_toplevel(), min_w=480, min_h=460)
+        self.load_recent()
         self.app.show_toast("QA logged: {} ({})".format(it["name"], res["status"]),
                             "warn" if res["status"] == "FLAGGED" else "success")
 
@@ -1437,11 +1439,13 @@ class SettingsPanel(tk.Frame):
 
         maint = tk.Frame(card, bg=T["surface"])
         maint.pack(fill="x")
-        maint.columnconfigure(0, weight=1); maint.columnconfigure(1, weight=1)
-        ModernButton(maint, text="💾 Backup Database", command=self.backup_db, bg=COLOR_SUCCESS, pady=6, font=FONT_SMALL_BOLD).grid(
-            row=0, column=0, sticky="ew", padx=(0, 4))
-        ModernButton(maint, text="🧠 Re-index CV Catalog", command=self.reindex_cv, bg=COLOR_PURPLE, pady=6, font=FONT_SMALL_BOLD).grid(
-            row=0, column=1, sticky="ew", padx=(4, 0))
+        maint.columnconfigure(0, weight=1); maint.columnconfigure(1, weight=1); maint.columnconfigure(2, weight=1)
+        ModernButton(maint, text="💾 Backup DB", command=self.backup_db, bg=COLOR_SUCCESS, pady=6, padx=4, font=FONT_SMALL_BOLD).grid(
+            row=0, column=0, sticky="ew", padx=(0, 3))
+        ModernButton(maint, text="♻️ Restore DB", command=self.restore_db, bg=COLOR_WARN, pady=6, padx=4, font=FONT_SMALL_BOLD).grid(
+            row=0, column=1, sticky="ew", padx=3)
+        ModernButton(maint, text="🧠 Re-index CV", command=self.reindex_cv, bg=COLOR_PURPLE, pady=6, padx=4, font=FONT_SMALL_BOLD).grid(
+            row=0, column=2, sticky="ew", padx=(3, 0))
 
     def save(self):
         try:
@@ -1477,6 +1481,33 @@ class SettingsPanel(tk.Frame):
             self.app.show_toast("Backup saved: {}".format(os.path.basename(path)))
         except Exception as err:
             messagebox.showerror("Backup Failed", str(err))
+
+    def restore_db(self):
+        from tkinter import filedialog
+
+        path = filedialog.askopenfilename(
+            parent=self,
+            title="Select Database Backup to Restore",
+            initialdir=BACKUP_DIR if os.path.exists(BACKUP_DIR) else BASE_DIR,
+            filetypes=[("SQLite Backup", "*.db"), ("All Files", "*.*")],
+        )
+        if not path:
+            return
+        if not messagebox.askyesno(
+            "Confirm Restore",
+            "Restore database from:\n{}\n\nCurrent data will be replaced (a safety backup will be created first). Continue?".format(
+                os.path.basename(path)
+            ),
+            parent=self,
+        ):
+            return
+        try:
+            self.app.db.create_backup()
+            self.app.db.restore_backup(path, username=self.app.user)
+            self.app.refresh_shop_title()
+            self.app.show_toast("Database restored from {}.".format(os.path.basename(path)))
+        except Exception as err:
+            messagebox.showerror("Restore Failed", str(err))
 
     def reindex_cv(self):
         try:
