@@ -2,35 +2,31 @@
 
 <img src="./logo.png" alt="Dolmen Clothes Logo" width="260" />
 
-# 👔 Clothes Management System — Dolmen Clothes
+# 👔 Clothes Management System v2.0 — Dolmen Clothes
 
-**A modern, zero-bloat desktop Inventory, POS & Profit Analytics suite for clothing retail shops.**
-Built with pure **Python**, **Tkinter**, and **SQLite** — featuring live **Light & Dark themes**, atomic stock tracking, automated profit calculation, and calendar-driven printable reports.
+**An offline, production-grade desktop Inventory, POS, Profit Analytics & Computer Vision suite for clothing retail shops.**
+Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a modular **`vision/`** AI engine powered by **PyTorch**, **Ultralytics YOLOv8 (ONNX)**, **OpenCLIP ViT-B-32**, and **OpenCV**.
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![GUI](https://img.shields.io/badge/GUI-Tkinter%20%2F%20ttk-0F766E?style=for-the-badge&logo=python&logoColor=white)](https://docs.python.org/3/library/tkinter.html)
-[![Database](https://img.shields.io/badge/Database-SQLite3-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Theme](https://img.shields.io/badge/Theme-Light%20%26%20Dark-1E293B?style=for-the-badge)](#-key-features)
-[![Tests](https://img.shields.io/badge/Tests-unittest%20(Core%20%2B%20GUI)-059669?style=for-the-badge)](#-testing)
-[![Build](https://img.shields.io/badge/Package-PyInstaller%20EXE-D97706?style=for-the-badge)](#%EF%B8%8F-build-windows-executable)
+[![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20%2F%20ONNX-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-00FFFF?style=for-the-badge&logoColor=black)](https://docs.ultralytics.com/)
+[![OpenCV](https://img.shields.io/badge/OpenCV-Live%20Webcam-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)](https://opencv.org/)
+[![Database](https://img.shields.io/badge/Database-SQLite3%20WAL-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Tests](https://img.shields.io/badge/Tests-28%20Passing%20(Core%20%2B%20GUI%20%2B%20CV)-059669?style=for-the-badge)](#-testing)
 
 <p>
-  <a href="https://github.com/madnanch/FYP_CMS_V.1.0/raw/main/dist/main.exe">
-    <img src="https://img.shields.io/badge/⬇%20Direct%20Download-Windows%20(.exe)-059669?style=for-the-badge&logo=windows&logoColor=white" alt="Direct Download Windows EXE" />
-  </a>
-  &nbsp;
-  <a href="https://github.com/madnanch/FYP_CMS_V.1.0/releases">
-    <img src="https://img.shields.io/badge/GitHub%20Releases-v1.0.0-1E293B?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases" />
+  <a href="https://github.com/madnanch/FYP_CMS_AI_Computer_Vision_Upgrade_V2.0.0/releases">
+    <img src="https://img.shields.io/badge/GitHub%20Releases-v2.0.0-1E293B?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases v2.0.0" />
   </a>
 </p>
 
 <p>
   <a href="#-overview">Overview</a> •
+  <a href="#-computer-vision--ai-upgrades-vision">AI &amp; Vision</a> •
   <a href="#-key-features">Features</a> •
   <a href="#%EF%B8%8F-system-architecture">Architecture</a> •
   <a href="#-database-schema">Database</a> •
   <a href="#-role-based-access-control">RBAC</a> •
-  <a href="#-proposal-requirement-mapping">Requirements</a> •
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-testing">Testing</a>
 </p>
@@ -85,52 +81,65 @@ Built with pure **Python**, **Tkinter**, and **SQLite** — featuring live **Lig
 | Module | Capabilities |
 | :--- | :--- |
 | 🏠 **Dashboard** | Live KPI cards (Total Stock, Today's Revenue, Today's Profit for Admin, Low-Stock Alerts), interactive **7-day sales chart**, and one-click low-stock jump list. |
-| 🛒 **Point of Sale (POS)** | Fast search & filter chips, quick-add & quantity nudge controls, **real-time cart stock reservation** (prevents overselling), built-in **cash & change calculator**, and instant **TXT / PDF receipt** generation. |
-| 📦 **Inventory Management** | Add, edit, and **soft-delete** clothing items (preserving historical sales/purchase data). Sortable columns (`▲`/`▼`), red low-stock highlighting (`≤ 5` units), price-margin warnings, and multi-attribute search (Name, ID, Category, Season, Low-Stock). |
-| 🚚 **Stock Entry (Purchases)** | Restock items with category filtering, read-only display of stored cost/sale prices & current stock, automatic total cost calculation, and recent purchase audit log. |
+| 🛒 **Point of Sale (POS)** | Fast search & filter chips, **🔍 Search by Image (Top-5 CBIR)**, **📷 Visual Checkout (YOLOv8)**, quick-add & quantity nudge controls, **real-time cart stock reservation**, built-in **cash & change calculator**, and instant **TXT / PDF receipt** generation. |
+| 📦 **Inventory Management** | Add, edit, and **soft-delete** clothing items with **📷 Photo & AI Auto-Tag** (`Category`, `Season`, `Color`, `Apparel Type`) and automatic visual embedding indexing. Sortable columns (`▲`/`▼`), red low-stock highlighting (`≤ 5` units), price-margin warnings, and multi-attribute search. |
+| 🚚 **Stock Entry (Purchases)** | Restock items with category filtering, read-only display of stored cost/sale prices & current stock, **🔍 Inspect Quality (CV)** stain/tear verification, and a live **QA** status column in the recent purchases audit log. |
 | 📊 **Reports & Analytics** | **5 Time Periods** (Daily, Weekly, Monthly, Yearly, Custom) with an interactive clickable mini-calendar. **4 Report Sections**: Stock Valuation & Breakdown, Sales Summary, Purchases Summary, and Net Profit & Margin. Export to **TXT / PDF** or **Print** directly. |
-| 🔐 **Auth & User Management** | First-run **System Admin** bootstrap, admin-authorized user registration, user CRUD & password resets, **PBKDF2-SHA256** salted hashing (100,000 iterations), and last-admin/self-deletion safeguards. |
+| ⚙️ **Settings & Maintenance** | Centralized shop profile, password change, **💾 Backup DB**, **♻️ Restore DB** (with automatic pre-restore safety snapshot), and **🧠 Re-index CV** catalog embeddings. |
+| 🔐 **Auth & User Management** | First-run **System Admin** bootstrap, admin-authorized user registration, user CRUD & password resets, **PBKDF2-SHA256** salted hashing (100,000 iterations), audit logging, and last-admin/self-deletion safeguards. |
 | 🎨 **UI & Theming** | Hand-coded modern Tkinter interface with live **Light & Dark Mode** switching (preserving active screen), high-DPI Windows scaling (`SetProcessDpiAwareness`), toast notifications, and zero-overflow responsive layout (`1100×700` min). |
 
 ---
 
 ## 🏗️ System Architecture
 
-The application follows a clean **3-tier modular architecture** with strict separation between UI, centralized business logic, and reporting/export services.
+The application follows a clean **4-layer modular architecture** separating presentation, offline Computer Vision inference, centralized SQLite business logic, and reporting/export services.
 
 ```mermaid
 flowchart TB
     subgraph UI["🖥️ Presentation Layer (Tkinter / ttk)"]
         direction LR
-        MAIN["main.py<br/>App Shell, Auth, RBAC Nav,<br/>Theme Toggle & High-DPI"]
+        MAIN["main.py<br/>App Shell, Auth, RBAC Nav,<br/>Daily Backup, Logging & High-DPI"]
         PANELS["panels.py<br/>Dashboard • POS • Inventory<br/>Purchases • Reports • Users • Settings"]
         COMP["components.py<br/>ModernButton, PasswordEntry,<br/>Sortable Treeview, Filter Chips"]
-        CFG["config.py<br/>Light/Dark Themes, Fonts,<br/>Constants & Frozen Paths"]
+        CFG["config.py & logger.py<br/>Light/Dark Themes, CV Thresholds,<br/>Rotating File Logs"]
+    end
+
+    subgraph CV["🧠 Offline Computer Vision Layer (vision/)"]
+        direction LR
+        PIPE["pipeline.py<br/>Async Thread-Safe Facade"]
+        TAG["tagger.py<br/>OpenCLIP Auto-Tagging<br/>+ LAB Color Extraction"]
+        CBIR["cbir.py<br/>OpenCLIP / ResNet50<br/>Top-5 Visual Search"]
+        DET["detector.py<br/>YOLOv8n ONNX Counter<br/>+ Fabric Defect QA"]
+        CAM["camera.py<br/>Threaded OpenCV Webcam<br/>+ Disk Upload Fallback"]
     end
 
     subgraph CORE["⚙️ Business Logic & Data Layer"]
-        DB["database.py (DBManager)<br/>Auth (PBKDF2-SHA256) • Atomic Sales<br/>Stock Movement • Profit Engine • Migrations"]
+        DB["database.py (DBManager)<br/>SQLite WAL • Auth • Atomic Sales<br/>Embeddings • Quality Checks • Audit & Backup"]
     end
 
     subgraph REP["📄 Reporting & Output Layer"]
         RPT["reports.py<br/>calendar Date Ranges • Report Builder<br/>TXT / PDF Export • Receipt Engine • Print"]
     end
 
-    subgraph STORAGE["💾 Persistence & Outputs"]
+    subgraph STORAGE["💾 Local Offline Persistence"]
         direction LR
-        SQLITE[("clothes_system.db<br/>SQLite3")]
-        REC["📁 receipts/<br/>TXT & PDF Receipts"]
-        REPS["📁 reports/<br/>TXT & PDF Reports"]
-        PRN["🖨️ Default Printer"]
+        SQLITE[("clothes_system.db<br/>SQLite3 WAL")]
+        MOD["📁 models/<br/>YOLOv8n ONNX • OpenCLIP • ResNet50"]
+        IMGS["📁 item_images/<br/>Garment & QA Photos"]
+        BKP["📁 backups/ & logs/<br/>Auto Snapshots & Logs"]
+        OUT["📁 receipts/ & reports/<br/>TXT / PDF & Printer"]
     end
 
     MAIN --> PANELS
-    PANELS --> COMP
-    MAIN & PANELS & COMP --> CFG
-    MAIN & PANELS --> DB
+    PANELS --> COMP & PIPE & CAM
+    PIPE --> TAG & CBIR & DET
+    MAIN & PANELS & COMP & PIPE --> CFG
+    MAIN & PANELS & PIPE --> DB
     PANELS --> RPT
-    DB --> SQLITE
-    RPT --> REC & REPS & PRN
+    DB --> SQLITE & BKP
+    PIPE --> MOD & IMGS
+    RPT --> OUT
 ```
 
 ### 🔄 Centralized Data & Stock Integrity Flow
@@ -152,7 +161,7 @@ flowchart LR
 
 ## 🗄️ Database Schema
 
-`clothes_system.db` is created automatically on first launch and includes **safe automatic schema migrations** (upgrading older databases and migrating any legacy plain-text passwords to salted PBKDF2-SHA256 hashes).
+`clothes_system.db` runs in **SQLite WAL mode** with production indexes and **safe automatic schema migrations** (upgrading v1.0 databases in-place without data loss, and migrating any legacy plain-text passwords to salted PBKDF2-SHA256 hashes).
 
 ```mermaid
 erDiagram
@@ -176,6 +185,9 @@ erDiagram
         string name
         string category "Men | Women | Kids"
         string season "Summer | Winter | All Season"
+        string color "AI / Manual"
+        string apparel_type "Shirt | Kurta | Jacket | ..."
+        string image_path "Local garment photo"
         real purchase_price
         real sale_price
         int stock
@@ -205,8 +217,40 @@ erDiagram
         string added_by
     }
 
+    ITEM_EMBEDDINGS {
+        int id PK
+        int item_id FK
+        string model_name "fashion-clip | resnet50 | spatial-descriptor"
+        int dim "512 | 2048 | 144"
+        blob vector "L2-normalized float32"
+        string image_path
+        string created_at
+    }
+
+    QUALITY_CHECKS {
+        int id PK
+        int item_id FK
+        int purchase_id
+        string status "PASS | FLAGGED"
+        string defects_json
+        string image_path
+        string checked_by
+        string date
+    }
+
+    AUDIT_LOG {
+        int id PK
+        string username
+        string action "BACKUP | RESTORE | ..."
+        string entity
+        string details
+        string timestamp
+    }
+
     ITEMS ||--o{ SALES : "sold in"
     ITEMS ||--o{ PURCHASES : "restocked via"
+    ITEMS ||--o{ ITEM_EMBEDDINGS : "indexed by"
+    ITEMS ||--o{ QUALITY_CHECKS : "inspected by"
 ```
 
 ---
@@ -249,22 +293,37 @@ Access is enforced on every navigation event via `PAGE_ACCESS` in `main.py`:
 ## 📁 Project Structure
 
 ```text
-FYP_CMS_V.1.0/
-├── main.py              # App entry point, login/registration, RBAC navigation, theme toggle
-├── panels.py            # All 7 screens: Dashboard, POS, Inventory, Stock Entry, Reports, Users, Settings
-├── database.py          # Centralized SQLite data & business logic (auth, stock, profit, migrations)
-├── reports.py           # Calendar-based date ranges, report builder, TXT/PDF export, receipts & printing
-├── components.py        # Reusable styled widgets (ModernButton, PasswordEntry, sortable tables)
-├── config.py            # Light/Dark palettes, typography, categories, seasons, frozen path resolution
-├── main.spec            # PyInstaller build specification for Windows standalone executable
-├── logo.png             # Brand logo (full size)
-├── logo_small.png       # Application window & sidebar icon
+FYP_CMS_V.2.0/
+├── main.py                     # App shell, login/registration, RBAC nav, daily auto-backup, logging
+├── panels.py                   # All 7 screens: Dashboard, POS (CBIR/Checkout), Inventory (Auto-Tag), Purchases (QA), Reports, Users, Settings
+├── database.py                 # Hardened SQLite WAL engine, migrations, embeddings, quality_checks, audit_log, backup/restore
+├── reports.py                  # Calendar-based date ranges, report builder, TXT/PDF export, receipts & printing
+├── components.py               # Reusable styled widgets (ModernButton, PasswordEntry, sortable tables, filter chips)
+├── config.py                   # Light/Dark palettes, typography, categories, apparel types, CV thresholds & paths
+├── logger.py                   # Rotating file logger (logs/app.log) & global crash exception hook
+├── requirements.txt            # Offline-friendly Core + Computer Vision dependencies
+├── main.spec                   # PyInstaller build specification (with vision/ hidden imports)
+├── vision/                     # Modular Offline Computer Vision Package
+│   ├── __init__.py
+│   ├── setup_models.py         # One-time offline weight downloader & YOLOv8n ONNX exporter
+│   ├── camera.py               # Non-blocking threaded OpenCV webcam + FPS HUD + disk upload fallback
+│   ├── tagger.py               # Upgrade 1: OpenCLIP attribute auto-tagger + dominant color extraction
+│   ├── cbir.py                 # Upgrade 2: OpenCLIP / ResNet50 / Spatial Top-5 CBIR visual search
+│   ├── detector.py             # Upgrade 3: YOLOv8n ONNX counter detection & fabric defect QA
+│   └── pipeline.py             # Unified async facade connecting vision/ to Tkinter panels
+├── benchmarks/                 # Upgrade 4: Quantitative CV Benchmarks & Ablation Suite
+│   ├── run_benchmarks.py       # Benchmarks OpenCLIP vs ResNet50 & YOLOv8n PyTorch vs ONNX + generates plots
+│   └── results/                # BENCHMARKS.md, benchmark_results.json, cbir_ablation.png, detector_ablation.png
 ├── tests/
-│   ├── test_core.py     # Unit tests for auth, inventory, sales, purchases, profit & reports
-│   └── test_gui.py      # GUI tests: Light/Dark zero-overflow rendering, widgets & role guards
-├── receipts/            # Auto-generated TXT & PDF sale receipts
-├── reports/             # Auto-generated TXT & PDF business reports
-└── dist/                # Compiled Windows executable output (main.exe)
+│   ├── test_core.py            # 18 unit tests: auth, inventory, sales, purchases, profit, migrations & reports
+│   ├── test_gui.py             # 6 GUI tests: Light/Dark zero-overflow rendering (1100x700), widgets & RBAC
+│   └── test_vision.py          # 4 CV & production DB tests: auto-tag, Top-5 CBIR, defect QA, backup/restore
+├── models/                     # Local cached weights (yolov8n.onnx, OpenCLIP, ResNet50) — gitignored
+├── item_images/                # Saved garment & QA inspection photos — gitignored
+├── backups/                    # Automatic daily & manual SQLite snapshots — gitignored
+├── logs/                       # Rotating application logs — gitignored
+├── receipts/                   # Auto-generated TXT & PDF sale receipts — gitignored
+└── reports/                    # Auto-generated TXT & PDF business reports — gitignored
 ```
 
 ---
@@ -275,45 +334,38 @@ FYP_CMS_V.1.0/
 | :--- | :--- | :--- |
 | **Language** | Python `3.8+` | Core runtime |
 | **Desktop GUI** | `tkinter` / `ttk` | Hand-coded modern UI with Light & Dark themes |
-| **Database** | `sqlite3` | Embedded local DB (`clothes_system.db`) with auto-migrations |
+| **Database** | `sqlite3` (WAL Mode) | Embedded local DB (`clothes_system.db`) with migrations, indexes & online backups |
+| **Computer Vision** | `PyTorch`, `Ultralytics (YOLOv8)`, `OpenCLIP`, `TorchVision (ResNet50)` | Offline zero-shot attribute tagging, Top-5 CBIR visual search & object detection |
+| **Inference & Imaging** | `ONNX Runtime`, `OpenCV`, `Pillow`, `NumPy`, `FAISS` *(optional)* | CPU-accelerated inference, threaded webcam streaming & cosine similarity search |
+| **Benchmarks & Plots** | `matplotlib` | Automated ablation study charts & Markdown/JSON metrics |
 | **Security** | `hashlib` (`pbkdf2_hmac`), `secrets` | Salted PBKDF2-SHA256 password hashing & constant-time verification |
-| **Date & Calendar** | `calendar`, `datetime` | Daily, Weekly (Mon–Sun), Monthly, Yearly & Custom period engine |
-| **PDF Export** *(Optional)* | `fpdf` | Enables PDF receipts & reports (gracefully falls back to TXT without it) |
-| **Packaging** *(Optional)* | `pyinstaller` | Bundles the app into a standalone Windows `.exe` via `main.spec` |
+| **PDF & Packaging** | `fpdf`, `pyinstaller` | Printable PDF receipts/reports & standalone Windows `.exe` via `main.spec` |
 
 ---
 
 ## 🚀 Quick Start
-
-### 📥 Option A — Download Standalone Windows App *(No Python Required)*
-
-Download and run the pre-built Windows executable directly:
-
-| Download Source | Link |
-| :--- | :--- |
-| **Direct Download (`main.exe`)** | [Download `dist/main.exe`](https://github.com/madnanch/FYP_CMS_V.1.0/raw/main/dist/main.exe) |
-| **GitHub Releases** | [View Releases (`v1.0.0`)](https://github.com/madnanch/FYP_CMS_V.1.0/releases) |
-
-> **Tip:** Place `main.exe` in its own folder before launching — it automatically creates `clothes_system.db`, `receipts/`, and `reports/` beside the executable.
-
-### 💻 Option B — Run from Source
 
 #### Prerequisites
 - **Python 3.8 or higher** (with Tkinter included — standard on Windows Python installers).
 
 ### 1. Clone & Navigate
 ```bash
-git clone https://github.com/madnanch/FYP_CMS_V.1.0.git
-cd FYP_CMS_V.1.0
+git clone https://github.com/madnanch/FYP_CMS_AI_Computer_Vision_Upgrade_V2.0.0.git
+cd FYP_CMS_AI_Computer_Vision_Upgrade_V2.0.0
 ```
 
-### 2. Install Optional PDF Support
+### 2. Install Dependencies & Cache Offline CV Models *(One-Time Online Setup)*
 ```bash
-# Optional — enables PDF receipts & PDF report exports (TXT works out of the box)
-pip install fpdf
-```
+# Optional CPU-only PyTorch wheels (smaller & faster on laptops without NVIDIA GPU)
+pip install --prefer-binary torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install --prefer-binary -r requirements.txt
 
-### 3. Launch the Application
+# Download & cache YOLOv8n (+ ONNX export), OpenCLIP ViT-B-32, and ResNet50 into models/
+python -m vision.setup_models
+```
+> **Zero-Download Fallback Mode:** Even before installing PyTorch/Ultralytics, the app runs out of the box using lightweight offline Pillow fallbacks for auto-tagging, Top-5 visual search, counter localization, and fabric defect QA.
+
+### 3. Launch the Application *(100% Offline)*
 ```bash
 python main.py
 ```
@@ -322,27 +374,30 @@ python main.py
 
 ---
 
-## 🧪 Testing
+## 🧪 Testing & Benchmarks
 
-The project includes an automated `unittest` suite covering both **core business logic** and **GUI rendering / overflow checks in Light & Dark modes**.
+The project includes an automated `unittest` suite of **28 tests** covering **core business logic**, **GUI rendering / overflow checks in Light & Dark modes**, and **Computer Vision + production DB features**.
 
 ```bash
-# Run the complete test suite (core logic + GUI tests)
+# Run the complete 28-test suite (core + GUI + vision)
 python -m unittest discover tests -v
-```
 
-```bash
 # Or run suites individually
 python -m unittest tests.test_core -v
 python -m unittest tests.test_gui -v
+python -m unittest tests.test_vision -v
+
+# Reproduce quantitative CV benchmarks & Matplotlib ablation charts
+python benchmarks/run_benchmarks.py
 ```
 
 **What is verified:**
 - ✅ User registration, salted password hashing, validation, and last-admin/self-deletion guards
-- ✅ Item validation, multi-attribute search, category/season filtering, and soft-delete history retention
+- ✅ Item validation, multi-attribute search (including `color` & `apparel_type`), and soft-delete history retention
 - ✅ Atomic sales, oversell prevention, automatic profit calculation, and purchase stock updates
 - ✅ Calendar period computation (`Daily` / `Weekly` / `Monthly` / `Yearly` / `Custom`) and report accuracy
-- ✅ Zero-overflow GUI rendering across all 7 screens at `1100×700` in **both Light and Dark mode**, theme persistence, sorting indicators, filter chips, POS change calculator, and RBAC guards
+- ✅ Zero-overflow GUI rendering across all 7 screens at `1100×700` in **both Light and Dark mode**, theme persistence, filter chips, POS change calculator, and RBAC guards
+- ✅ Offline AI Auto-Tagging, Top-5 CBIR visual search, YOLOv8n-ONNX counter localization, fabric defect QA logging, `PurchasePanel` QA status join, audit logging, and online SQLite backup/restore
 
 ---
 
@@ -355,7 +410,7 @@ pip install pyinstaller
 pyinstaller main.spec
 ```
 
-The executable is generated at `dist/main.exe` with bundled assets and portable relative paths for `clothes_system.db`, `receipts/`, and `reports/`.
+The executable is generated at `dist/main.exe` with bundled UI assets and external portable folders (`models/`, `item_images/`, `backups/`, `logs/`, `receipts/`, `reports/`) kept beside the executable.
 
 ---
 
@@ -365,6 +420,6 @@ The executable is generated at `dist/main.exe` with bundled assets and portable 
 
 **Developed by:** Muhammad Adnan Saleem (BC140200545) &nbsp;|&nbsp; **Supervised by:** Sir Asadullah (Virtual University of Pakistan)
 
-<sub>Final Year Project (FYP) — Clothes Management System v1.0</sub>
+<sub>Final Year Project (FYP) — Clothes Management System v2.0 (Offline Computer Vision &amp; AI Edition)</sub>
 
 </div>
