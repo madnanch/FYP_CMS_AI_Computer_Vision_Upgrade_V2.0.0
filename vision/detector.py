@@ -114,8 +114,10 @@ class GarmentDetector:
                         "label": str(names.get(cls_id, "garment")),
                         "conf": score,
                     })
-        else:
-            # Foreground bounding box fallback via center/border contrast
+
+        # Hybrid fallback: if COCO YOLOv8 finds 0 boxes on a flat folded garment,
+        # localize the garment via foreground contrast so POS visual checkout never stalls.
+        if not detections:
             bbox = self._foreground_bbox(pil_img)
             if bbox:
                 detections.append({"bbox": bbox, "label": "garment", "conf": 0.82})
