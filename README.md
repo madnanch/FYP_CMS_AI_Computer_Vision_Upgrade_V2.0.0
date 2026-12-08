@@ -4,6 +4,8 @@
 
 # 👔 Clothes Management System v2.0 — Dolmen Clothes
 
+> **Edition Note:** This repository contains the **Core Desktop Edition (v1.0)** matching the initial FYP proposal requirements. For the upgraded edition featuring offline **Computer Vision & AI** (YOLOv8 counter checkout, OpenCLIP auto-tagging, Top-5 CBIR visual search & fabric defect QA), visit **[fyp-clothes-management-ai-vision](https://github.com)**.
+
 **An offline, production-grade desktop Inventory, POS, Profit Analytics & Computer Vision suite for clothing retail shops.**
 Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a modular **`vision/`** AI engine powered by **PyTorch**, **Ultralytics YOLOv8 (ONNX)**, **OpenCLIP ViT-B-32**, and **OpenCV**.
 
@@ -57,6 +59,14 @@ Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a mod
 | **2. Visual Search (CBIR)** | `vision/cbir.py` → **POS** | **Search by Image** button next to the POS search bar. Extracts L2-normalized CLIP / ResNet50 embeddings stored in SQLite (`item_embeddings`) and retrieves the **Top-5 similar in-stock garments** via FAISS / cosine similarity. |
 | **3. Visual Checkout & Defect QA** | `vision/detector.py` → **POS & Stock Entry** | Real-time threaded **YOLOv8** (PyTorch / ONNX CPU) webcam detection with FPS & latency overlay for barcode-free counter billing, plus fabric stain/tear quality inspection logged to `quality_checks`. |
 | **4. Quantitative Benchmarks** | `benchmarks/run_benchmarks.py` | Reproducible offline evaluation suite exporting accuracy, Top-1/Top-5 CBIR recall, CPU FPS, and ms/image latency to [benchmarks/results/BENCHMARKS.md](./benchmarks/results/BENCHMARKS.md). |
+
+## 🔄 Edition Comparison: v1.0 (Core) vs. v2.0 (AI & Computer Vision)
+
+| Feature / Layer | [v1.0 — Core Desktop Edition](https://github.com) | [v2.0 — AI & Computer Vision Edition](https://github.com) |
+| :--- | :--- | :--- |
+| **Core POS, Inventory & Reports** | ✅ Complete (Tkinter, SQLite, RBAC, Light/Dark UI, TXT/PDF) | ✅ Preserved & hardened with SQLite WAL mode & audit logs |
+| **AI & Vision Features** | *Not included (Manual entry & search)* | **Auto-tagging** (`OpenCLIP`), **Visual Search (CBIR)**, **YOLOv8n** webcam detection & **Fabric Defect QA** |
+| **Database & Testing** | Standard SQLite3 with core unit/GUI tests | **WAL mode**, daily auto-backups, **28 automated tests** & CPU benchmarks |
 
 ### 📊 Offline CPU Benchmarks & Ablation Study (`Intel Core i5-2430M CPU`)
 
