@@ -4,7 +4,7 @@
 
 # 👔 Clothes Management System v2.0 — Dolmen Clothes
 
-> **Edition Note:** This repository contains the **Core Desktop Edition (v1.0)** matching the initial FYP proposal requirements. For the upgraded edition featuring offline **Computer Vision & AI** (YOLOv8 counter checkout, OpenCLIP auto-tagging, Top-5 CBIR visual search & fabric defect QA), visit **[fyp-clothes-management-ai-vision](https://github.com)**.
+> **Edition Note:** This repository contains the upgraded **AI & Computer Vision Edition (v2.0)** featuring offline **YOLOv8n (ONNX)** counter checkout, **OpenCLIP** auto-tagging, **Top-5 CBIR** visual search, and fabric defect QA. For the original lightweight desktop edition matching the initial FYP proposal, visit **[FYP_CMS_V.1.0](https://github.com/madnanch/FYP_CMS_V.1.0)**.
 
 **An offline, production-grade desktop Inventory, POS, Profit Analytics & Computer Vision suite for clothing retail shops.**
 Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a modular **`vision/`** AI engine powered by **PyTorch**, **Ultralytics YOLOv8 (ONNX)**, **OpenCLIP ViT-B-32**, and **OpenCV**.
@@ -62,11 +62,11 @@ Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a mod
 
 ## 🔄 Edition Comparison: v1.0 (Core) vs. v2.0 (AI & Computer Vision)
 
-| Feature / Layer | [v1.0 — Core Desktop Edition](https://github.com) | [v2.0 — AI & Computer Vision Edition](https://github.com) |
+| Feature / Layer | [v1.0 — Core Desktop Edition](https://github.com/madnanch/FYP_CMS_V.1.0) | [v2.0 — AI & Computer Vision Edition](https://github.com/madnanch/FYP_CMS_AI_Computer_Vision_Upgrade_V2.0.0) |
 | :--- | :--- | :--- |
-| **Core POS, Inventory & Reports** | ✅ Complete (Tkinter, SQLite, RBAC, Light/Dark UI, TXT/PDF) | ✅ Preserved & hardened with SQLite WAL mode & audit logs |
-| **AI & Vision Features** | *Not included (Manual entry & search)* | **Auto-tagging** (`OpenCLIP`), **Visual Search (CBIR)**, **YOLOv8n** webcam detection & **Fabric Defect QA** |
-| **Database & Testing** | Standard SQLite3 with core unit/GUI tests | **WAL mode**, daily auto-backups, **28 automated tests** & CPU benchmarks |
+| **Core POS, Inventory & Reports** | ✅ Complete (Tkinter, SQLite, RBAC, Light/Dark UI, TXT/PDF) | ✅ Preserved & hardened with SQLite WAL mode, audit logs & backup/restore |
+| **AI & Vision Features** | *Not included (Manual entry & text search)* | **Auto-tagging** (`OpenCLIP`), **Top-5 Visual Search (CBIR)**, **YOLOv8n ONNX** counter checkout & **Fabric Defect QA** |
+| **Database & Testing** | Standard SQLite3 with 24 Core/GUI tests | **SQLite WAL**, daily auto-backups, **28 automated tests** & quantitative CPU ablation benchmarks |
 
 ### 📊 Offline CPU Benchmarks & Ablation Study (`Intel Core i5-2430M CPU`)
 
