@@ -342,7 +342,10 @@ FYP_CMS_V.2.0/
 │   └── pipeline.py             # Unified async facade connecting vision/ to Tkinter panels
 ├── benchmarks/                 # Upgrade 4: Quantitative CV Benchmarks & Ablation Suite
 │   ├── run_benchmarks.py       # Benchmarks OpenCLIP vs ResNet50 & YOLOv8n PyTorch vs ONNX + generates plots
-│   └── results/                # BENCHMARKS.md, benchmark_results.json, cbir_ablation.png, detector_ablation.png
+│   ├── eval_real_fashion.py    # Real Fashion-MNIST (600 imgs) & local shop-photo zero-shot/CBIR evaluator
+│   └── results/                # BENCHMARKS.md, JSON metrics, ablation plots & qualitative Top-5 CBIR grid
+├── tools/
+│   └── capture_and_train.py    # Interactive live-webcam dataset collector & local YOLOv8n ONNX trainer
 ├── tests/
 │   ├── test_core.py            # 18 unit tests: auth, inventory, sales, purchases, profit, migrations & reports
 │   ├── test_gui.py             # 6 GUI tests: Light/Dark zero-overflow rendering (1100x700), widgets & RBAC
@@ -397,6 +400,12 @@ python -m vision.setup_models
 ### 3. Launch the Application *(100% Offline)*
 ```bash
 python main.py
+```
+
+### 4. *(Optional)* Capture Real Camera Data & Fine-Tune YOLOv8n Locally
+```bash
+# Interactive menu: webcam dataset capture, manual folder init, local YOLOv8n training & ONNX export
+python tools/capture_and_train.py
 ```
 
 > **First-Run Setup:** When launching with a fresh database, the app automatically prompts you to **create the initial System Admin account** before entering the dashboard.
