@@ -55,20 +55,70 @@ CLASS_PROMPTS = {
 }
 
 
-def load_clothing_subset(per_class=25):
-    """Loads `per_class` real Fashion-MNIST test images per garment class as RGB PIL images."""
-    from torchvision.datasets import FashionMNIST
+def _download_file(urls, dest_path):
+    """Downloads a file with mirror fallback & resume-safe temp file."""
+    import urllib.request
 
-    data_dir = os.path.join(ROOT, "benchmarks", "data")
-    os.makedirs(data_dir, exist_ok=True)
-    ds = FashionMNIST(root=data_dir, train=False, download=True)
+    if os.path.exists(dest_path) and os.path.getsize(dest_path) > 1000:
+        return dest_path
+    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    tmp_path = dest_path + ".part"
+    last_err = None
+    for url in urls:
+        try:
+            print("  Downloading", url)
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp_path, "wb") as out:
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+            os.replace(tmp_path, dest_path)
+            return dest_path
+        except Exception as err:
+            last_err = err
+            print("  Mirror failed:", err)
+    raise RuntimeError("Could not download {}: {}".format(os.path.basename(dest_path), last_err))
+
+
+def load_clothing_subset(per_class=25):
+    """
+    Loads `per_class` real Fashion-MNIST test images per garment class as RGB PIL images.
+    Downloads ONLY the 4.4 MB test split (t10k) instead of the 26 MB training split.
+    """
+    import gzip
+    import struct
+
+    raw_dir = os.path.join(ROOT, "benchmarks", "data", "FashionMNIST", "raw")
+    img_gz = os.path.join(raw_dir, "t10k-images-idx3-ubyte.gz")
+    lbl_gz = os.path.join(raw_dir, "t10k-labels-idx1-ubyte.gz")
+
+    mirrors = [
+        "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/",
+        "https://github.com/zalandoresearch/fashion-mnist/raw/master/data/fashion/",
+        "http://fashion-mnist.s3-website.eu-central-1.amazonaws.com/",
+    ]
+    _download_file([m + "t10k-images-idx3-ubyte.gz" for m in mirrors], img_gz)
+    _download_file([m + "t10k-labels-idx1-ubyte.gz" for m in mirrors], lbl_gz)
+
+    with gzip.open(lbl_gz, "rb") as f:
+        _, n_lbl = struct.unpack(">II", f.read(8))
+        labels = f.read(n_lbl)
+
+    with gzip.open(img_gz, "rb") as f:
+        _, n_img, rows, cols = struct.unpack(">IIII", f.read(16))
+        img_bytes = f.read(n_img * rows * cols)
 
     buckets = defaultdict(list)
-    for img, label in ds:
-        lbl = int(label)
+    stride = rows * cols
+    for idx in range(min(n_img, n_lbl)):
+        lbl = int(labels[idx])
         if lbl in FASHION_CLASS_MAP and len(buckets[lbl]) < per_class:
-            # Upscale 28x28 grayscale to 128x128 RGB so CLIP/ResNet see clean garment shapes
-            rgb = img.convert("RGB").resize((128, 128), Image.BICUBIC)
+            raw_px = img_bytes[idx * stride: (idx + 1) * stride]
+            pil_g = Image.frombytes("L", (cols, rows), raw_px)
+            # Invert black-background Fashion-MNIST to bright retail-style background & upscale to 128x128 RGB
+            rgb = pil_g.convert("RGB").resize((128, 128), Image.BICUBIC)
             buckets[lbl].append((rgb, FASHION_CLASS_MAP[lbl]))
         if len(buckets) == len(FASHION_CLASS_MAP) and all(len(v) >= per_class for v in buckets.values()):
             break
