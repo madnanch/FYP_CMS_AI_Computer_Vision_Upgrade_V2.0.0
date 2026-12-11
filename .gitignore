@@ -18,6 +18,9 @@ models/
 backups/
 logs/
 benchmarks/data/
+my_dataset/
+my_shop_photos/
+runs/
 dist/receipts/
 dist/reports/
 
