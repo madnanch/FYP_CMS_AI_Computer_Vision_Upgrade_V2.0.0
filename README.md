@@ -17,7 +17,7 @@ Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a mod
 [![Tests](https://img.shields.io/badge/Tests-28%20Passing%20(Core%20%2B%20GUI%20%2B%20CV)-059669?style=for-the-badge)](#-testing)
 
 <p>
-  <a href="https://github.com/madnanch/FYP_CMS_AI_Computer_Vision_Upgrade_V2.0.0/releases">
+  <a href="https://github.com/madnanch/fyp-clothes-management-ai-vision/releases">
     <img src="https://img.shields.io/badge/GitHub%20Releases-v2.0.0-1E293B?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases v2.0.0" />
   </a>
 </p>
@@ -62,7 +62,7 @@ Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a mod
 
 ## 🔄 Edition Comparison: v1.0 (Core) vs. v2.0 (AI & Computer Vision)
 
-| Feature / Layer | [v1.0 — Core Desktop Edition](https://github.com/madnanch/FYP_CMS_V.1.0) | [v2.0 — AI & Computer Vision Edition](https://github.com/madnanch/FYP_CMS_AI_Computer_Vision_Upgrade_V2.0.0) |
+| Feature / Layer | [v1.0 — Core Desktop Edition](https://github.com/madnanch/FYP_CMS_V.1.0) | [v2.0 — AI & Computer Vision Edition](https://github.com/madnanch/fyp-clothes-management-ai-vision) |
 | :--- | :--- | :--- |
 | **Core POS, Inventory & Reports** | ✅ Complete (Tkinter, SQLite, RBAC, Light/Dark UI, TXT/PDF) | ✅ Preserved & hardened with SQLite WAL mode, audit logs & backup/restore |
 | **AI & Vision Features** | *Not included (Manual entry & text search)* | **Auto-tagging** (`OpenCLIP`), **Top-5 Visual Search (CBIR)**, **YOLOv8n ONNX** counter checkout & **Fabric Defect QA** |
@@ -360,8 +360,8 @@ FYP_CMS_V.2.0/
 
 ### 1. Clone & Navigate
 ```bash
-git clone https://github.com/madnanch/FYP_CMS_AI_Computer_Vision_Upgrade_V2.0.0.git
-cd FYP_CMS_AI_Computer_Vision_Upgrade_V2.0.0
+git clone https://github.com/madnanch/fyp-clothes-management-ai-vision.git
+cd fyp-clothes-management-ai-vision
 ```
 
 ### 2. Install Dependencies & Cache Offline CV Models *(One-Time Online Setup)*
