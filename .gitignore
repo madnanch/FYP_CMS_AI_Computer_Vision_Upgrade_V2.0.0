@@ -17,6 +17,7 @@ item_images/
 models/
 backups/
 logs/
+benchmarks/data/
 dist/receipts/
 dist/reports/
 
