@@ -250,9 +250,32 @@ def save_chart(tagging, cbir_ab, out_path):
     plt.close(fig)
 
 
+def load_local_folder(folder_path):
+    """Loads labeled real garment photos from `<folder>/<ClassName>/*.jpg|png` offline."""
+    samples = []
+    valid_ext = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
+    for cls_name in sorted(os.listdir(folder_path)):
+        cls_dir = os.path.join(folder_path, cls_name)
+        if not os.path.isdir(cls_dir) or cls_name not in CLASS_PROMPTS:
+            continue
+        for fname in sorted(os.listdir(cls_dir)):
+            if fname.lower().endswith(valid_ext):
+                img = Image.open(os.path.join(cls_dir, fname)).convert("RGB")
+                samples.append((img, cls_name))
+    return samples
+
+
 def main():
-    print("Loading Fashion-MNIST (6 clothing classes, 25/class = 150 real images)...")
-    samples = load_clothing_subset(per_class=25)
+    local_dir = sys.argv[1] if len(sys.argv) > 1 else None
+    if local_dir and os.path.isdir(local_dir):
+        print("Loading labeled local garment folder:", local_dir)
+        samples = load_local_folder(local_dir)
+    else:
+        print("Loading Fashion-MNIST (6 clothing classes, 25/class = 150 real images)...")
+        samples = load_clothing_subset(per_class=25)
+    if not samples:
+        print("No samples found. Provide a folder with subfolders matching:", list(CLASS_PROMPTS.keys()))
+        return
     print("Evaluating zero-shot OpenCLIP apparel tagging...")
     tagging = eval_zero_shot_tagging(samples)
     print("Evaluating real-image CBIR ablation (OpenCLIP vs ResNet50 vs Spatial)...")
