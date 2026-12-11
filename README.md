@@ -82,19 +82,23 @@ Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a mod
   <img src="./benchmarks/results/detector_ablation.png" alt="YOLOv8n Ablation: PyTorch vs ONNX CPU" width="49%" />
 </p>
 
-### 👗 Real-Dataset Benchmark (`Fashion-MNIST` — 6 Clothing Classes, 150 Real Images)
+### 👗 Real-Dataset Benchmark (`Fashion-MNIST` — 6 Clothing Classes, 600 Real Images)
 
-Evaluated zero-shot with zero fine-tuning via `python benchmarks/eval_real_fashion.py` across `T-Shirt`, `Trousers`, `Sweater`, `Dress`, `Jacket`, and `Shirt`:
+Evaluated zero-shot with zero fine-tuning via `python benchmarks/eval_real_fashion.py` across `T-Shirt`, `Trousers`, `Sweater`, `Dress`, `Jacket`, and `Shirt` (100 real images per class):
 
 | Evaluation Task | Model / Backend | Key Real-Image Metrics | Avg CPU Latency |
 | :--- | :--- | :--- | :---: |
-| **Zero-Shot Apparel Tagging** | `OpenCLIP ViT-B-32` | **Accuracy: 74.7%** • **Macro-F1: 74.9%** (`Trousers 98.0%`, `Sweater 83.3%`, `T-Shirt 80.0%`) | `387.5 ms` |
-| **Real-Image CBIR (90 Gal / 60 Qry)** | `OpenCLIP ViT-B-32` (512-d) | **Top-1: 71.7%** • **Top-5 Recall: 95.0%** • **MRR@5: `0.813`** | `386.6 ms` |
-| **Real-Image CBIR Baseline** | `ResNet50` (2048-d) | Top-1: `53.3%` • Top-5 Recall: `93.3%` • MRR@5: `0.683` | `320.5 ms` |
-| **Real-Image CBIR Fallback** | `Spatial Descriptor` (144-d) | Top-1: `46.7%` • Top-5 Recall: `81.7%` • MRR@5: `0.572` | `2.3 ms` |
+| **Zero-Shot Apparel Tagging (600 imgs)** | `OpenCLIP ViT-B-32` | **Accuracy: 75.5%** • **Macro-F1: 75.5%** (`Trousers 97.5%`, `Sweater 84.5%`, `Dress 75.7%`) | `419.2 ms` |
+| **Real-Image CBIR (360 Gal / 240 Qry)** | `OpenCLIP ViT-B-32` (512-d) | **Top-1: 80.0%** • **Top-5 Recall: 94.6%** • **MRR@5: `0.859`** | `419.2 ms` |
+| **Real-Image CBIR Baseline** | `ResNet50` (2048-d) | Top-1: `68.8%` • Top-5 Recall: `92.5%` • MRR@5: `0.783` | `289.3 ms` |
+| **Real-Image CBIR Fallback** | `Spatial Descriptor` (144-d) | Top-1: `45.0%` • Top-5 Recall: `81.3%` • MRR@5: `0.592` | `0.82 ms` |
 
 <p align="center">
-  <img src="./benchmarks/results/real_fashion_eval.png" alt="Real Fashion-MNIST Zero-Shot F1 and CBIR Ablation" width="88%" />
+  <img src="./benchmarks/results/real_fashion_eval.png" alt="Real Fashion-MNIST Zero-Shot F1 and CBIR Ablation (600 Images)" width="88%" />
+</p>
+
+<p align="center">
+  <img src="./benchmarks/results/real_cbir_qualitative.png" alt="Qualitative OpenCLIP Top-5 Visual Retrieval Examples on Real Fashion-MNIST" width="84%" />
 </p>
 
 > Full tables & JSON metrics in [benchmarks/results/BENCHMARKS.md](./benchmarks/results/BENCHMARKS.md) and [benchmarks/results/real_fashion_results.json](./benchmarks/results/real_fashion_results.json). Run `pip install -r requirements.txt && python -m vision.setup_models` once while online to cache **YOLOv8n (ONNX)**, **OpenCLIP**, and **ResNet50** locally in `models/`, then reproduce anytime with `python benchmarks/run_benchmarks.py` and `python benchmarks/eval_real_fashion.py`.
