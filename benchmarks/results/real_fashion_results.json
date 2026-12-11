@@ -1,0 +1,72 @@
+{
+  "timestamp": "2026-12-11 05:37:33",
+  "zero_shot_tagging": {
+    "dataset": "Fashion-MNIST (6 Clothing Classes)",
+    "samples": 150,
+    "accuracy": 0.7467,
+    "macro_f1": 0.7485,
+    "avg_latency_ms": 387.5,
+    "per_class": {
+      "T-Shirt": {
+        "precision": 0.9,
+        "recall": 0.72,
+        "f1": 0.8
+      },
+      "Trousers": {
+        "precision": 0.9615,
+        "recall": 1.0,
+        "f1": 0.9804
+      },
+      "Sweater": {
+        "precision": 0.8696,
+        "recall": 0.8,
+        "f1": 0.8333
+      },
+      "Dress": {
+        "precision": 0.7,
+        "recall": 0.84,
+        "f1": 0.7636
+      },
+      "Jacket": {
+        "precision": 0.7059,
+        "recall": 0.48,
+        "f1": 0.5714
+      },
+      "Shirt": {
+        "precision": 0.4706,
+        "recall": 0.64,
+        "f1": 0.5424
+      }
+    }
+  },
+  "real_cbir_ablation": [
+    {
+      "backend": "fashion-clip",
+      "gallery_size": 90,
+      "query_size": 60,
+      "top1_accuracy": 0.7167,
+      "top5_recall": 0.95,
+      "mrr_at_5": 0.8131,
+      "avg_latency_ms": 386.62
+    },
+    {
+      "backend": "resnet50",
+      "gallery_size": 90,
+      "query_size": 60,
+      "top1_accuracy": 0.5333,
+      "top5_recall": 0.9333,
+      "mrr_at_5": 0.6831,
+      "avg_latency_ms": 320.45
+    },
+    {
+      "backend": "spatial-descriptor",
+      "gallery_size": 90,
+      "query_size": 60,
+      "top1_accuracy": 0.4667,
+      "top5_recall": 0.8167,
+      "mrr_at_5": 0.5719,
+      "avg_latency_ms": 2.31
+    }
+  ],
+  "chart": "real_fashion_eval.png"
+}
