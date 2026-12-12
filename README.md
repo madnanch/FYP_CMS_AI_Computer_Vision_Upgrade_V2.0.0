@@ -456,7 +456,7 @@ The executable is generated at `dist/main.exe` with bundled UI assets and extern
 
 ### 👨‍💻 Credits
 
-**Developed by:** Muhammad Adnan Saleem (BC140200545) &nbsp;|&nbsp; **Supervised by:** Sir Asadullah (Virtual University of Pakistan)
+**Developed by:** Muhammad Adnan Saleem (BC140200545) [![ORCID](https://img.shields.io/badge/ORCID-0009--0007--5295--5844-A6CE39?style=flat-square&logo=orcid&logoColor=white)](https://orcid.org/0009-0007-5295-5844) &nbsp;|&nbsp; **Supervised by:** Sir Asadullah (Virtual University of Pakistan)
 
 <sub>Final Year Project (FYP) — Clothes Management System v2.0 (Offline Computer Vision &amp; AI Edition)</sub>
 
