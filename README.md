@@ -20,6 +20,10 @@ Built with **Python**, **Tkinter**, and **SQLite (WAL)** — upgraded with a mod
   <a href="https://github.com/madnanch/fyp-clothes-management-ai-vision/releases">
     <img src="https://img.shields.io/badge/GitHub%20Releases-v2.0.0-1E293B?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases v2.0.0" />
   </a>
+  &nbsp;
+  <a href="https://orcid.org/0009-0007-5295-5844">
+    <img src="https://img.shields.io/badge/ORCID-0009--0007--5295--5844-A6CE39?style=for-the-badge&logo=orcid&logoColor=white" alt="ORCID 0009-0007-5295-5844" />
+  </a>
 </p>
 
 <p>
